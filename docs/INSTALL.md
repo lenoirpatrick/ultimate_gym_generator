@@ -33,6 +33,7 @@ qui documente chaque variable.
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | vide | Requis derrière un reverse proxy HTTPS |
 | `DJANGO_TIME_ZONE` | `Europe/Paris` | |
 | `DJANGO_DB_PATH` | fichier du projet | Chemin de la base SQLite ; à définir seulement pour la déplacer (voir § 2) |
+| `DJANGO_STYLESHEET_CHECK` | `True` | Garde-fou sur la feuille de style (voir § 7) ; `False` seulement en dépannage |
 
 ---
 
@@ -67,10 +68,10 @@ pip install -r requirements.txt
 cp .env.example .env
 # Générer DJANGO_SECRET_KEY et CREDENTIALS_ENCRYPTION_KEY.
 
+make css                            # avant tout : voir « Garde-fou » au § 7
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py load_exercises     # catalogue d'exercices ; sinon chargé à la première ouverture
-make css                            # ou : tailwindcss -i assets/css/input.css -o core/static/core/css/app.css
 python manage.py runserver   # port 5907 par défaut, DJANGO_PORT sinon
 ```
 
@@ -297,12 +298,28 @@ la propriété de l'utilisateur : une reconnexion SSO ne les écrase jamais.
 ```bash
 git pull
 pip install -r requirements.txt
-python manage.py migrate
 make css
+python manage.py migrate
 python manage.py collectstatic --noinput
 ```
 
 Redémarrer le serveur applicatif ensuite.
+
+**Garde-fou (issue #171).** La feuille de style n'est pas versionnée : elle se
+recompile sur place (`make css`) puis se publie (`collectstatic`). Hors
+`DJANGO_DEBUG`, l'application refuse de fonctionner si l'une des deux étapes
+manque — d'où `make css` en tête :
+
+- les commandes `manage.py` (`migrate`, `collectstatic`…) s'arrêtent sur
+  l'erreur `core.E001` si `app.css` est absente ou plus ancienne qu'un gabarit
+  ou qu'une feuille de `assets/css/` ;
+- Gunicorn refuse de démarrer (`ImproperlyConfigured` dans le journal du
+  service) dans ce même cas, ou si la copie publiée diffère de la feuille
+  compilée. Le message dit quoi lancer.
+
+Toujours compiler par `make css`, pas par `tailwindcss` directement : Tailwind
+ne réécrit pas une sortie inchangée, et `make css` la marque à jour.
+`DJANGO_STYLESHEET_CHECK=False` coupe le garde-fou, en dépannage seulement.
 
 > ⚠️ Le module Apple Santé a été retiré (issue #168) : la migration
 > `accounts.0008_remove_apple_health` supprime **définitivement** ses tables

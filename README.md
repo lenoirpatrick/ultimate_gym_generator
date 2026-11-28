@@ -30,6 +30,7 @@ pip install -r requirements.txt
 cp .env.example .env
 # Renseigner au minimum : DJANGO_SECRET_KEY, CREDENTIALS_ENCRYPTION_KEY.
 
+make css
 python manage.py migrate
 python manage.py createsuperuser
 ```

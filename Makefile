@@ -12,6 +12,9 @@ install: ## Installe les dépendances de développement
 
 css: ## Compile la feuille de style
 	tailwindcss -i $(CSS_IN) -o $(CSS_OUT) --minify
+	@# Tailwind ne réécrit pas une sortie inchangée : sans `touch`, le garde-fou
+	@# de l'issue #171 la croirait encore plus ancienne que ses sources.
+	touch $(CSS_OUT)
 
 css-watch: ## Recompile la feuille de style à chaque modification
 	tailwindcss -i $(CSS_IN) -o $(CSS_OUT) --watch

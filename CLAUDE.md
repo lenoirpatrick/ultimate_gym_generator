@@ -76,6 +76,14 @@ Tu interviens avec **deux casquettes simultanées**, jamais l'une sans l'autre.
 Couleurs, typographie, espacements, rayons, ombres et durées d'animation y sont définis une
 seule fois. Aucune valeur graphique en dur ailleurs dans le code.
 
+La feuille compilée n'est pas versionnée. Hors `DEBUG`, un garde-fou (`core.checks`,
+issue #171) refuse de servir l'application avec une feuille absente, plus ancienne qu'un
+gabarit ou qu'une source de `assets/css/`, ou non publiée par `collectstatic` : contrôle
+système `core.E001` pour les commandes `manage.py`, `ImproperlyConfigured` au démarrage
+de Gunicorn (`config/wsgi.py`). En développement, simple avertissement `core.W001`.
+Compiler par `make css` — qui marque la sortie à jour même quand Tailwind ne la réécrit
+pas — et non par `tailwindcss` directement.
+
 ### Socle mobile
 
 - **Une seule rupture d'affichage dans tout le projet : `40rem`** — celle de `sm:` chez

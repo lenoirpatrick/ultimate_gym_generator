@@ -225,6 +225,11 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+#: Garde-fou sur la feuille de style compilée (issue #171, `core.checks`) :
+#: refuse de démarrer quand `make css` ou `collectstatic` a été oublié. À
+#: couper seulement en dépannage — l'interface serait servie sans ses styles.
+STYLESHEET_CHECK = env.bool("DJANGO_STYLESHEET_CHECK", default=True)
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
