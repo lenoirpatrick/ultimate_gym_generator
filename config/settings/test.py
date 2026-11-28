@@ -32,3 +32,7 @@ EXERCISES_SOURCE = str(BASE_DIR / "tests/fixtures/exercises.json")
 # Dossier volontairement absent : `sync_images` doit s'en accommoder sans
 # jamais dépendre des illustrations réelles, ni les copier pendant les tests.
 EXERCISES_IMAGES_SOURCE = str(BASE_DIR / "tests/fixtures/exercises_images")
+
+# La suite ne compile pas le CSS (CI comprise) : garde-fou de l'issue #171
+# coupé, exercé par ses propres tests.
+STYLESHEET_CHECK = False
