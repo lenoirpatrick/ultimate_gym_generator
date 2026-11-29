@@ -22,6 +22,9 @@
 
             <section class="grid gap-5" aria-labelledby="ha-connexion-titre">
                 <h2 id="ha-connexion-titre" class="ugg-title text-xl">Connexion</h2>
+                {% if connection.token_unreadable %}
+                    {% include "core/components/alert.html" with level="error" text="Le jeton enregistré ne se déchiffre plus : CREDENTIALS_ENCRYPTION_KEY a changé depuis son enregistrement. Saisis-le de nouveau ci-dessous, ou restaure l'ancienne clé de chiffrement dans l'environnement." %}
+                {% endif %}
                 {% include "core/components/field.html" with field=form.base_url %}
                 {% include "core/components/field.html" with field=form.token %}
 

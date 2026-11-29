@@ -23,6 +23,9 @@ class ProviderCredentialForm(forms.ModelForm):
             if self.instance.pk and self.instance.secret
             else "La valeur est chiffrée avant enregistrement et n'est jamais réaffichée."
         )
+        # Un secret illisible (issue #173) ne se « conserve » pas : il faut le ressaisir.
+        if self.instance.secret_unreadable:
+            secret.required = True
 
         base_url = self.fields["base_url"]
         base_url.required = spec.requires_base_url
@@ -76,7 +79,7 @@ class ProviderCredentialForm(forms.ModelForm):
     def clean_secret(self) -> str:
         """Un champ vide conserve la clé existante plutôt que de l'effacer."""
         value = self.cleaned_data.get("secret", "")
-        if not value and self.instance.pk:
+        if not value and self.instance.pk and not self.instance.secret_unreadable:
             return self.instance.secret
         if not value:
             raise forms.ValidationError(

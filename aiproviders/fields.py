@@ -8,12 +8,15 @@ Conséquence assumée : le contenu chiffré n'est pas déterministe, on ne peut 
 ni filtrer ni indexer sur ce champ. Ce n'est pas une limite gênante pour un secret.
 """
 
+import logging
 from functools import lru_cache
 
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db import models
+
+logger = logging.getLogger(__name__)
 
 
 class EncryptionKeyError(ImproperlyConfigured):
@@ -48,14 +51,36 @@ def _fernet() -> Fernet:
         ) from exc
 
 
-class DecryptionError(Exception):
-    """La valeur en base n'a pas pu être déchiffrée avec la clé courante."""
+class UnreadableSecret(str):
+    """Secret chiffré avec une autre clé que `CREDENTIALS_ENCRYPTION_KEY` (issue #173).
+
+    Se lit comme une chaîne vide — le fournisseur ou la connexion passe pour
+    « non configuré », aucun écran ne tombe en erreur — mais garde le texte
+    chiffré d'origine : réenregistrer la ligne sans saisir de nouveau secret le
+    réécrit tel quel, si bien que restaurer l'ancienne clé le rend de nouveau
+    lisible. Lever une exception dès la lecture rendait au contraire
+    inaccessible jusqu'à l'écran qui permet de ressaisir le secret.
+    """
+
+    ciphertext: str
+
+    def __new__(cls, ciphertext: str) -> "UnreadableSecret":
+        instance = super().__new__(cls, "")
+        instance.ciphertext = ciphertext
+        return instance
+
+
+def is_unreadable(value: object) -> bool:
+    """Vrai si `value` est un secret en base que la clé courante ne déchiffre pas."""
+    return isinstance(value, UnreadableSecret)
 
 
 class EncryptedTextField(models.TextField):
     """TextField dont la valeur est chiffrée en base et déchiffrée à la lecture."""
 
     def get_prep_value(self, value: str | None) -> str | None:
+        if isinstance(value, UnreadableSecret):
+            return value.ciphertext
         if value in (None, ""):
             return value
         return _fernet().encrypt(str(value).encode()).decode()
@@ -65,9 +90,10 @@ class EncryptedTextField(models.TextField):
             return value
         try:
             return _fernet().decrypt(value.encode()).decode()
-        except InvalidToken as exc:
-            raise DecryptionError(
-                "Déchiffrement impossible : CREDENTIALS_ENCRYPTION_KEY a probablement "
-                "changé depuis l'enregistrement. Restaurer l'ancienne clé ou ressaisir "
-                "les credentials."
-            ) from exc
+        except InvalidToken:
+            logger.warning(
+                "Secret illisible dans %s : CREDENTIALS_ENCRYPTION_KEY a changé depuis "
+                "son enregistrement. Restaurer l'ancienne clé ou ressaisir le secret.",
+                self.model._meta.label,
+            )
+            return UnreadableSecret(value)

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from django.core.validators import RegexValidator
 from django.db import models
 
-from aiproviders.fields import EncryptedTextField
+from aiproviders.fields import EncryptedTextField, is_unreadable
 
 #: Plafond d'entités suivies : au-delà, la page et surtout le bandeau du
 #: minuteur cesseraient de se lire d'un coup d'œil.
@@ -70,6 +70,11 @@ class Connection(models.Model):
     @property
     def is_configured(self) -> bool:
         return bool(self.base_url and self.token)
+
+    @property
+    def token_unreadable(self) -> bool:
+        """Jeton enregistré, mais chiffré avec une autre clé (issue #173)."""
+        return is_unreadable(self.token)
 
 
 class Entity(models.Model):
