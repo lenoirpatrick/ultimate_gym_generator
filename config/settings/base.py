@@ -21,6 +21,11 @@ env.read_env(BASE_DIR / ".env")
 SECRET_KEY = env.str("DJANGO_SECRET_KEY")
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+# La sonde de santé du conteneur interroge l'application en local avec
+# `Host: localhost` (docker/healthcheck.py, issue #174) : toujours accepté,
+# quelles que soient les adresses publiques configurées.
+if "localhost" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append("localhost")
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 
 # Clé Fernet servant à chiffrer les credentials IA stockés en base. La générer avec :
@@ -56,6 +61,9 @@ ADMIN_URL = env.str("DJANGO_ADMIN_URL", default="admin/")
 # transmettre X-Forwarded-Proto).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=False)
+# La sonde de santé parle HTTP en local, derrière le reverse proxy : une
+# redirection vers HTTPS la ferait échouer (issue #174).
+SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
 SECURE_HSTS_SECONDS = env.int("DJANGO_SECURE_HSTS_SECONDS", default=0)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True

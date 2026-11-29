@@ -1,0 +1,35 @@
+# Contexte de construction de l'image (issue #174) : le code et rien d'autre.
+# Secrets, données et artefacts locaux n'entrent jamais dans l'image.
+
+.git
+.github
+.idea
+.vscode
+.venv
+venv
+env
+
+# Secrets et configuration locale : l'environnement vient de la Stack.
+.env
+.env.*
+!.env.example
+
+# Données : elles vivent dans le volume /data.
+db.sqlite3*
+*.sqlite3
+media
+ugg_data
+
+# Artefacts de construction et caches, reconstruits dans l'image.
+staticfiles
+core/static/core/css/app.css
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+htmlcov
+
+# Restes d'une application retirée (issue #168), parfois présents en local.
+health
