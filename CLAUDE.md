@@ -810,6 +810,16 @@ pas — et non par `tailwindcss` directement.
   fermé → contrôle segmenté » : un libellé de modèle est trop long pour une puce au
   pouce, et le catalogue distant peut compter des dizaines d'entrées — les deux cas
   gardent ainsi le même contrôle.
+- Un secret chiffré avec une **autre clé** que `CREDENTIALS_ENCRYPTION_KEY` (clé
+  régénérée, base copiée d'une autre machine — issue #173) se lit comme **absent**
+  (`aiproviders.fields.UnreadableSecret`, chaîne vide qui garde le texte chiffré) :
+  fournisseur ou connexion Home Assistant « non configuré », jamais un écran en erreur
+  — lever une exception à la lecture rendait inaccessible l'écran même qui permet de
+  ressaisir le secret. Les écrans de configuration le signalent par une alerte
+  `--error` qui dit quoi faire (ressaisir, ou restaurer l'ancienne clé), et le champ
+  devient obligatoire : un secret illisible ne se « conserve » pas. Réenregistrer la
+  ligne sans nouveau secret réécrit le texte chiffré tel quel, si bien que restaurer
+  l'ancienne clé le rend de nouveau lisible.
 - Le test de connexion de Claude Gateway vérifie le jeton par `/v1/models`
   (authentifiée, sans lancer Claude Code), affiche le modèle réel retenu, et signale un
   modèle enregistré que la passerelle ne propose plus.

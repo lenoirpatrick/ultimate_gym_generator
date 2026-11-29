@@ -1,6 +1,6 @@
 from django.db import models
 
-from .fields import EncryptedTextField
+from .fields import EncryptedTextField, is_unreadable
 from .registry import PROVIDER_CHOICES, get_spec
 
 
@@ -30,6 +30,11 @@ class ProviderCredential(models.Model):
     @property
     def spec(self):
         return get_spec(self.provider)
+
+    @property
+    def secret_unreadable(self) -> bool:
+        """Secret enregistré, mais chiffré avec une autre clé (issue #173)."""
+        return is_unreadable(self.secret)
 
     @property
     def masked_secret(self) -> str:
