@@ -1,0 +1,49 @@
+# Déploiement en conteneur (issue #174) — Stack Komodo en mode « dépôt Git »,
+# ou `docker compose up -d` à la main. Procédure : docs/INSTALL.md, § 8.
+#
+# Les variables viennent de l'environnement de la Stack (Komodo l'écrit dans
+# un .env à côté de ce fichier) : `${VAR:?…}` refuse de déployer sans les
+# secrets obligatoires plutôt que de démarrer une application inutilisable.
+
+services:
+  app:
+    # Image publiée par la CI à chaque fusion dans main (amd64 + arm64).
+    # `docker compose up -d --build` la reconstruit sur place à la place.
+    image: ghcr.io/lenoirpatrick/ultimate_gym_generator:${UGG_IMAGE_TAG:-latest}
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${UGG_PORT:-5907}:5907"
+    volumes:
+      # Base SQLite et médias. Un chemin de l'hôte (UGG_DATA_DIR=/srv/ugg) ou
+      # le volume nommé par défaut ; propriétaire attendu : uid 1000.
+      - ${UGG_DATA_DIR:-ugg-data}:/data
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY manquante}
+      # Doit être exactement celle qui a chiffré les credentials en base (#173).
+      CREDENTIALS_ENCRYPTION_KEY: ${CREDENTIALS_ENCRYPTION_KEY:?CREDENTIALS_ENCRYPTION_KEY manquante}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-False}
+      DJANGO_ADMIN_URL: ${DJANGO_ADMIN_URL:-admin/}
+      DJANGO_TIME_ZONE: ${DJANGO_TIME_ZONE:-Europe/Paris}
+      DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-INFO}
+      DJANGO_ALLOW_SELF_REGISTRATION: ${DJANGO_ALLOW_SELF_REGISTRATION:-False}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+      GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-200}
+      # SSO OpenID Connect, facultatif (docs/INSTALL.md, § 6).
+      OIDC_ENABLED: ${OIDC_ENABLED:-False}
+      OIDC_PROVIDER_NAME: ${OIDC_PROVIDER_NAME:-SSO}
+      OIDC_RP_CLIENT_ID: ${OIDC_RP_CLIENT_ID:-}
+      OIDC_RP_CLIENT_SECRET: ${OIDC_RP_CLIENT_SECRET:-}
+      OIDC_RP_SIGN_ALGO: ${OIDC_RP_SIGN_ALGO:-RS256}
+      OIDC_RP_SCOPES: ${OIDC_RP_SCOPES:-openid email profile}
+      OIDC_OP_AUTHORIZATION_ENDPOINT: ${OIDC_OP_AUTHORIZATION_ENDPOINT:-}
+      OIDC_OP_TOKEN_ENDPOINT: ${OIDC_OP_TOKEN_ENDPOINT:-}
+      OIDC_OP_USER_ENDPOINT: ${OIDC_OP_USER_ENDPOINT:-}
+      OIDC_OP_JWKS_ENDPOINT: ${OIDC_OP_JWKS_ENDPOINT:-}
+      OIDC_CREATE_USER: ${OIDC_CREATE_USER:-False}
+
+volumes:
+  ugg-data:

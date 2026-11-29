@@ -1,0 +1,98 @@
+name: Image
+
+# Image Docker de l'application (issue #174) :
+# - sur chaque PR : construction amd64, démarrage réel du conteneur jusqu'à ce
+#   que sa sonde de santé passe, puis construction arm64 (Raspberry Pi) ;
+# - à chaque fusion dans main : même chose, puis publication multi-architecture
+#   sur GHCR, que la Stack Komodo tire au lieu de reconstruire sur place.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  image:
+    name: Construire et tester l'image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construire l'image amd64 pour l'essai
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: ugg:essai
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Démarrer le conteneur jusqu'à une sonde de santé au vert
+        run: |
+          docker run -d --name ugg \
+            -e DJANGO_SECRET_KEY=essai-ci \
+            -e CREDENTIALS_ENCRYPTION_KEY="$(python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')" \
+            -e DJANGO_ALLOWED_HOSTS=ugg.example.test \
+            -p 5907:5907 ugg:essai
+          for _ in $(seq 1 60); do
+            status="$(docker inspect --format '{{.State.Health.Status}}' ugg)"
+            echo "santé : $status"
+            [ "$status" = healthy ] && break
+            [ "$(docker inspect --format '{{.State.Running}}' ugg)" = true ] || break
+            sleep 3
+          done
+          docker logs ugg
+          test "$status" = healthy
+          # Écran d'amorçage servi (base vide), feuille de style publiée et accessible.
+          curl -fsS -o /dev/null -H 'Host: ugg.example.test' http://127.0.0.1:5907/healthz
+          page="$(curl -fsS -H 'Host: ugg.example.test' http://127.0.0.1:5907/bienvenue/)"
+          css="$(printf '%s' "$page" | grep -o '/static/core/css/app[^"]*\.css' | head -n 1)"
+          echo "feuille : $css"
+          test -n "$css"
+          curl -fsS -o /dev/null -H 'Host: ugg.example.test' "http://127.0.0.1:5907$css"
+          # L'utilisateur du conteneur n'est pas root, et les données vont dans /data.
+          test "$(docker exec ugg id -u)" = 1000
+          docker exec ugg test -f /data/db.sqlite3
+
+      - name: Se connecter à GHCR
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=
+
+      - name: Construire amd64 + arm64 (et publier depuis main)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -30,6 +30,41 @@ def test_healthz_repond_503_quand_la_base_est_injoignable(client, monkeypatch):
 
 
 @pytest.mark.django_db
+def test_healthz_echappe_a_la_redirection_https():
+    """Issue #174 : la sonde du conteneur parle HTTP en local, derrière le proxy."""
+    from django.test import Client, override_settings
+
+    with override_settings(SECURE_SSL_REDIRECT=True):
+        client = Client()
+        assert client.get(reverse("core:healthz")).status_code == 200
+        assert client.get(reverse("core:home")).status_code == 301
+
+
+def test_localhost_reste_autorise_quelles_que_soient_les_adresses_configurees():
+    """Issue #174 : la sonde du conteneur envoie `Host: localhost`."""
+    import os
+    import subprocess
+    import sys
+
+    env = {
+        **os.environ,
+        "DJANGO_SETTINGS_MODULE": "config.settings.base",
+        "DJANGO_SECRET_KEY": "essai",
+        "DJANGO_ALLOWED_HOSTS": "ugg.example.test",
+    }
+    code = "from django.conf import settings; print(','.join(settings.ALLOWED_HOSTS))"
+    sortie = subprocess.run(  # noqa: S603 — commande entièrement constante
+        [sys.executable, "-c", f"import django; django.setup(); {code}"],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=True,
+    ).stdout.strip()
+
+    assert sortie == "ugg.example.test,localhost"
+
+
+@pytest.mark.django_db
 def test_accueil_est_public(client):
     assert client.get(reverse("core:home")).status_code == 200
 

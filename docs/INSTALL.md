@@ -1,6 +1,10 @@
 # Installation
 
-Installation locale — pour développer comme pour faire tourner l'application.
+Deux façons de faire tourner l'application :
+
+- **en conteneur** (recommandé en production) — image Docker déployée comme
+  *Stack* Komodo, voir [§ 8](#8-déploiement-en-conteneur-komodo) ;
+- **installation locale** (§ 3) — pour développer, ou sans Docker.
 
 L'application écoute sur le port **5907** (« sport » en leet).
 
@@ -143,7 +147,7 @@ Son API se consulte à cette adresse, suivie de `/docs`. Un appel peut durer
 jusqu'à 180 s, et la passerelle n'en traite qu'un à la fois. Derrière
 Gunicorn, relever le délai des workers en conséquence
 (`gunicorn --timeout 200 …`) : avec la valeur par défaut de 30 s, le worker
-serait tué en plein appel.
+serait tué en plein appel. L'image Docker le fait déjà (`GUNICORN_TIMEOUT`).
 
 Les clés saisies sont chiffrées avant d'atteindre la base et ne sont jamais
 réaffichées : seul un masque de la forme `••••••••f3a9` apparaît.
@@ -325,3 +329,140 @@ ne réécrit pas une sortie inchangée, et `make css` la marque à jour.
 > `accounts.0008_remove_apple_health` supprime **définitivement** ses tables
 > (poids, activités, pas, clés API d'ingestion). Copier le fichier de base
 > (`DJANGO_DB_PATH`) avant `migrate` pour en garder une trace.
+
+---
+
+## 8. Déploiement en conteneur (Komodo)
+
+### 8.1 Principe
+
+- **Une image, construite par la CI** à chaque fusion dans `main` et publiée sur
+  `ghcr.io/lenoirpatrick/ultimate_gym_generator` (étiquettes `latest` et
+  identifiant du commit), pour **amd64 et arm64**. Sur Raspberry Pi, un système
+  **64 bits** est requis : le CLI Tailwind n'existe pas en 32 bits.
+- La feuille de style est compilée et les statiques publiés **dans l'image** :
+  plus de `make css` ni de `collectstatic` à lancer sur le serveur.
+- **Tout ce qui persiste vit dans `/data`** : la base (`/data/db.sqlite3`) et
+  les médias (`/data/media` — avatars, illustrations du catalogue). Le reste de
+  l'image se remplace à chaque mise à jour.
+- Au démarrage, le conteneur applique les **migrations**, puis lance Gunicorn
+  sur le port 5907 (`docker/entrypoint.sh`). Une **sonde de santé** interroge
+  `/healthz` toutes les 30 s.
+- Le conteneur tourne sous l'**uid 1000**, sans droits root.
+
+Fichiers : `Dockerfile`, `compose.yaml`, `docker/` et
+`.github/workflows/image.yml`.
+
+### 8.2 Créer la Stack
+
+Dans Komodo, **Stacks → New Stack** :
+
+1. **Nom** : par exemple `ugg` ; **Server** : la machine qui l'hébergera.
+2. **Source** : *Git repo* — `github.com`, dépôt
+   `lenoirpatrick/ultimate_gym_generator`, branche `main`, fichier
+   `compose.yaml` (celui de la racine).
+3. **Environment** : les variables ci-dessous. Komodo les écrit dans un `.env` à
+   côté du fichier compose, qui les transmet au conteneur. Sans
+   `DJANGO_SECRET_KEY` ou `CREDENTIALS_ENCRYPTION_KEY`, le déploiement est
+   refusé plutôt que de démarrer une application inutilisable.
+
+   ```dotenv
+   DJANGO_SECRET_KEY=…
+   CREDENTIALS_ENCRYPTION_KEY=…            # la MÊME qu'avant : voir § 8.3
+   DJANGO_ALLOWED_HOSTS=192.168.1.54       # adresses ou noms qui servent l'application
+   DJANGO_CSRF_TRUSTED_ORIGINS=http://192.168.1.54:5907
+   UGG_DATA_DIR=/srv/ugg                   # dossier de l'hôte ; volume nommé si absent
+   # UGG_PORT=5907                         # port publié sur l'hôte
+   # UGG_IMAGE_TAG=latest                  # ou un identifiant de commit pour figer
+   # GUNICORN_WORKERS=2
+   ```
+
+   Les deux secrets se rangent de préférence dans **Settings → Variables**,
+   case *secret* cochée (valeur masquée dans les journaux, invisible des
+   non-administrateurs), puis s'interpolent dans l'environnement de la Stack :
+   `DJANGO_SECRET_KEY = [[UGG_SECRET_KEY]]`.
+
+   Les autres variables de [§ 1](#1-variables-de-configuration) (`DJANGO_TIME_ZONE`,
+   SSO `OIDC_*`…) s'ajoutent de la même façon ; `compose.yaml` liste celles qu'il
+   transmet. `DJANGO_DEBUG` reste à `False` (défaut) : la page d'erreur détaillée
+   expose des réglages internes.
+4. Activer la **vérification des mises à jour d'image** (*Poll for Updates*) et,
+   si souhaité, le **redéploiement automatique** (*Auto Update*). Les deux
+   passent par la procédure *Global Auto Update* de Komodo, planifiée une fois
+   par jour (03:00 par défaut) : une fusion dans `main` arrive en production à
+   son prochain passage, ou tout de suite avec **Redeploy**. Pas de webhook
+   GitHub *deploy* sur push : il partirait avant que la CI ait publié l'image.
+5. **Deploy**. Le premier démarrage applique les migrations ; la Stack passe
+   *healthy* une fois Gunicorn à l'écoute.
+
+Premier compte, sur une base neuve : l'écran d'amorçage (`/bienvenue/`) le crée
+à la première visite. En ligne de commande, depuis un terminal de conteneur
+Komodo (service `app` de la Stack, mode *Exec*) ou depuis l'hôte :
+
+```bash
+docker exec -it ugg-app-1 python manage.py createsuperuser
+```
+
+### 8.3 Reprendre l'installation existante
+
+Depuis une installation locale (virtualenv + Gunicorn sous systemd) :
+
+1. **Arrêter l'ancien service** et libérer le port 5907 :
+   `sudo systemctl disable --now <service>`.
+2. **Sauvegarder la base** — le premier démarrage du conteneur appliquera les
+   migrations en attente, dont la suppression des données Apple Santé (§ 7).
+3. **Copier les données** dans le dossier de `UGG_DATA_DIR`, au propriétaire du
+   conteneur :
+
+   ```bash
+   sudo mkdir -p /srv/ugg
+   sudo cp ~/app/ultimate_gym_generator/db.sqlite3 /srv/ugg/
+   sudo cp -r ~/app/ultimate_gym_generator/media /srv/ugg/
+   sudo chown -R 1000:1000 /srv/ugg
+   ```
+
+   (Chemins à adapter si l'ancien `.env` définissait `DJANGO_DB_PATH` ou
+   `DJANGO_MEDIA_ROOT`.)
+4. **Reprendre les deux secrets de l'ancien `.env`**, à l'identique :
+   `DJANGO_SECRET_KEY` (sans quoi toutes les sessions sont perdues) et surtout
+   `CREDENTIALS_ENCRYPTION_KEY` — c'est elle qui déchiffre les clés d'IA et le
+   jeton Home Assistant en base. Une autre clé les rend illisibles : les écrans
+   de configuration le signalent et demandent de les ressaisir (issue #173).
+   Attention à une ligne `CLÉ =valeur` (espace avant `=`) dans l'ancien `.env` :
+   django-environ l'ignorait, la clé réellement utilisée venait alors d'ailleurs.
+5. Créer et déployer la Stack (§ 8.2), puis vérifier une séance, les conseils
+   IA et la carte Home Assistant.
+
+### 8.4 Mise à jour
+
+- Fusion dans `main` → la CI publie la nouvelle image → Komodo la tire et
+  redéploie (automatiquement si *Auto update* est actif, sinon **Redeploy**).
+- Les migrations passent seules au démarrage. Sauvegarder `/srv/ugg/db.sqlite3`
+  avant une mise à jour qui en annonce une destructive.
+- Revenir en arrière : `UGG_IMAGE_TAG=<identifiant du commit précédent>`, puis
+  redéployer (sans défaire une migration déjà appliquée).
+
+### 8.5 Construire l'image sur place
+
+Sans passer par GHCR (dépôt modifié localement, image pas encore publiée) :
+
+```bash
+docker compose up -d --build
+```
+
+Sur un Raspberry Pi, comptez quelques minutes. Komodo propose la même chose
+côté Stack (option de construction avant déploiement).
+
+### 8.6 Diagnostic
+
+| Symptôme | Piste |
+|---|---|
+| Déploiement refusé : « DJANGO_SECRET_KEY manquante » | Variable absente de l'environnement de la Stack. |
+| `denied` / `manifest unknown` au téléchargement de l'image | Paquet GHCR encore privé après sa première publication : le rendre public (GitHub → Packages → *Package settings* → visibilité), ou déclarer un compte de registre dans Komodo. |
+| `exec format error` | Système 32 bits sur le Raspberry Pi : un système 64 bits est requis. |
+| Conteneur qui redémarre en boucle, `Permission denied` sur `/data` | `sudo chown -R 1000:1000 /srv/ugg`. |
+| `Bad Request (400)` | L'adresse utilisée n'est pas dans `DJANGO_ALLOWED_HOSTS`. |
+| Erreur CSRF (403) à la connexion | `DJANGO_CSRF_TRUSTED_ORIGINS` doit reprendre l'adresse exacte, schéma et port compris (`http://192.168.1.54:5907`). |
+| Alerte « ne se déchiffre plus » dans Configuration | `CREDENTIALS_ENCRYPTION_KEY` différente de celle d'origine (§ 8.3, point 4). |
+| Stack *unhealthy* | Journal du conteneur dans Komodo : une migration en échec ou une erreur de configuration y est écrite en clair. |
+

@@ -17,7 +17,13 @@ implémentée.
 | Interface | Gabarits Django + HTMX 2 (vendoré) + Tailwind CSS 4 (CLI autonome, zéro Node) |
 | Fournisseurs IA | Claude Gateway (passerelle Claude Code du réseau local) et Gemini, en REST via httpx |
 | Comptes | Mono-utilisateur par défaut, multi-utilisateurs pris en charge ; SSO OpenID Connect facultatif |
-| Serveur | Gunicorn + WhiteNoise |
+| Serveur | Gunicorn + WhiteNoise, en conteneur Docker (Komodo) |
+
+## Déploiement
+
+En production, l'application tourne en conteneur : image publiée sur
+`ghcr.io/lenoirpatrick/ultimate_gym_generator` (amd64, arm64) et `compose.yaml`
+prêt pour une *Stack* Komodo — voir [`docs/INSTALL.md`, § 8](docs/INSTALL.md#8-déploiement-en-conteneur-komodo).
 
 ## Démarrage rapide
 

@@ -18,7 +18,7 @@ génération de programmes n'est pas encore implémentée.
 | Chiffrement | Fernet (`cryptography`) pour les clés d'API en base |
 | Fournisseurs IA | Claude Gateway (passerelle Claude Code du réseau local) et Gemini, en REST via httpx |
 | Comptes | Mono-utilisateur par défaut, multi-utilisateurs pris en charge ; SSO OpenID Connect facultatif (`mozilla-django-oidc`) |
-| Serveur | Gunicorn + WhiteNoise |
+| Serveur | Gunicorn + WhiteNoise, en conteneur Docker déployé par Komodo |
 | Qualité | `ruff`, `pytest` + `pytest-django` + couverture, SonarCloud |
 
 ```
@@ -30,6 +30,7 @@ exercises/        catalogue d'exercices, import par lots, écran de chargement
 homeassistant/    connexion Home Assistant, entités suivies, cartes d'entité
 core/             gabarit de base, composants, spinners, /healthz, /style-guide/
 docs/             INSTALL.md
+docker/           point d'entrée et sonde de santé du conteneur (Dockerfile, compose.yaml à la racine)
 src/              exercises.json — catalogue livré avec l'application
 tests/            suite pytest, en miroir des applications
 ```
