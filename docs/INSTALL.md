@@ -377,19 +377,27 @@ Dans Komodo, **Stacks → New Stack** :
    # GUNICORN_WORKERS=2
    ```
 
+   Les deux secrets se rangent de préférence dans **Settings → Variables**,
+   case *secret* cochée (valeur masquée dans les journaux, invisible des
+   non-administrateurs), puis s'interpolent dans l'environnement de la Stack :
+   `DJANGO_SECRET_KEY = [[UGG_SECRET_KEY]]`.
+
    Les autres variables de [§ 1](#1-variables-de-configuration) (`DJANGO_TIME_ZONE`,
    SSO `OIDC_*`…) s'ajoutent de la même façon ; `compose.yaml` liste celles qu'il
    transmet. `DJANGO_DEBUG` reste à `False` (défaut) : la page d'erreur détaillée
    expose des réglages internes.
-4. Activer la **vérification des mises à jour d'image** (*Poll for updates*) et,
-   si souhaité, le **redéploiement automatique** (*Auto update*) : chaque
-   fusion dans `main` arrive alors seule en production.
+4. Activer la **vérification des mises à jour d'image** (*Poll for Updates*) et,
+   si souhaité, le **redéploiement automatique** (*Auto Update*). Les deux
+   passent par la procédure *Global Auto Update* de Komodo, planifiée une fois
+   par jour (03:00 par défaut) : une fusion dans `main` arrive en production à
+   son prochain passage, ou tout de suite avec **Redeploy**. Pas de webhook
+   GitHub *deploy* sur push : il partirait avant que la CI ait publié l'image.
 5. **Deploy**. Le premier démarrage applique les migrations ; la Stack passe
    *healthy* une fois Gunicorn à l'écoute.
 
 Premier compte, sur une base neuve : l'écran d'amorçage (`/bienvenue/`) le crée
-à la première visite. En ligne de commande, depuis le terminal de Komodo ou
-l'hôte :
+à la première visite. En ligne de commande, depuis un terminal de conteneur
+Komodo (service `app` de la Stack, mode *Exec*) ou depuis l'hôte :
 
 ```bash
 docker exec -it ugg-app-1 python manage.py createsuperuser
