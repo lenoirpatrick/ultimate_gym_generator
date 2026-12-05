@@ -54,6 +54,7 @@
     const currentEquipment = document.getElementById("minuteur-exercice-actuel-materiel");
     const currentMuscles = document.getElementById("minuteur-exercice-actuel-muscles");
     const currentInstructions = document.getElementById("minuteur-exercice-actuel-description");
+    const currentFavorite = document.getElementById("minuteur-exercice-actuel-favori");
 
     let index = -1;
     let remaining = 0;
@@ -267,11 +268,41 @@
             currentInstructions.hidden = true;
         }
 
+        // Bascule favori (issue #183) : clonée depuis la ligne, puis confiée à
+        // htmx — un clone ne porte pas les écouteurs posés sur l'original.
+        const favorite = stepEl.querySelector(".ugg-favorite");
+        if (currentFavorite && favorite) {
+            const clone = favorite.cloneNode(true);
+            currentFavorite.replaceChildren(clone);
+            if (window.htmx) window.htmx.process(clone);
+        } else if (currentFavorite) {
+            currentFavorite.replaceChildren();
+        }
+
         photoUrls = stepEl.dataset.photos ? stepEl.dataset.photos.split("|") : [];
         photoIndex = 0;
         showCurrentPhoto();
         startPhotoRotation();
     }
+
+    // Un même exercice a plusieurs bascules favori sur cet écran : déroulé,
+    // ligne de la timeline, panneau de l'exercice en cours — parfois plusieurs
+    // lignes s'il revient dans la séance. Dès que l'une se remplace par sa
+    // réponse, les autres prennent son état (issue #183). Elles partagent la
+    // même route, qui sert de clé. Seuls la classe, `aria-pressed` et le
+    // contenu sont recopiés : les écouteurs htmx des autres boutons restent.
+    document.body.addEventListener("htmx:load", (event) => {
+        const source = event.detail.elt;
+        if (!(source instanceof Element) || !source.matches(".ugg-favorite[hx-post]")) return;
+
+        const url = source.getAttribute("hx-post");
+        document.querySelectorAll(`.ugg-favorite[hx-post="${CSS.escape(url)}"]`).forEach((other) => {
+            if (other === source) return;
+            other.className = source.className;
+            other.setAttribute("aria-pressed", source.getAttribute("aria-pressed"));
+            other.innerHTML = source.innerHTML;
+        });
+    });
 
     function exerciseName(itemId) {
         const el = dialog.querySelector(

@@ -1669,6 +1669,23 @@
     color: var(--ugg-text-muted);
 }
 
+/* Bascule favori d'une ligne (issue #183) : calée à droite, jamais écrasée
+   par un nom long — c'est le nom qui passe à la ligne. */
+.ugg-timer__step .ugg-favorite {
+    flex: none;
+    margin-left: auto;
+}
+
+/* Emplacement de la bascule favori de l'exercice en cours, à la suite de ses
+   étiquettes : vide tant qu'aucun exercice n'est affiché. */
+.ugg-timer__current-favorite {
+    display: inline-flex;
+}
+
+.ugg-timer__current-favorite:empty {
+    display: none;
+}
+
 /* Exercice en cours, tenu au tiers bas de l'écran : plus grand et plus
    lisible qu'une ligne de la timeline, pour s'y référer d'un coup d'œil
    pendant l'effort sans avoir à chercher la bonne ligne dans la liste. */

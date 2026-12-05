@@ -427,6 +427,8 @@ def _render_exercise_item(
     workout = Workout.objects.prefetch_related(
         "items__exercise", "items__exercise__primary_muscles"
     ).get(pk=item.workout_id)
+    # La timeline porte une bascule favori par exercice (issue #183).
+    _annotate_favorites(request.user, list(workout.items.all()))
 
     return render(
         request,
