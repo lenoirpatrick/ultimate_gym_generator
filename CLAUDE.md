@@ -470,7 +470,8 @@ pas — et non par `tailwindcss` directement.
   stockage local dans le projet), dégradation silencieuse si indisponible (navigation
   privée, quota). Le gain de base de chaque son a aussi été relevé — trop faible au
   casque même au volume maximal du curseur — le bip par seconde restant volontairement
-  le plus discret des cinq.
+  le plus discret des cinq. Le curseur rétrécit à côté de son libellé et de sa valeur
+  (`min-width: 0`, issue #187) : à 320 px, il faisait déborder la ligne.
 - Chaque phase du minuteur porte, en plus de son libellé, une couleur constante sur tout
   l'écran (issue #35 suite), portée par une seule variable `--ugg-timer-phase-color`
   posée sur `.ugg-timer[data-phase="…"]` et reprise par l'étiquette de phase, le chrono

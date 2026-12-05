@@ -1597,6 +1597,10 @@
 
 .ugg-timer__volume input[type="range"] {
     flex: 1 1 auto;
+    /* Sans `min-width: 0`, le curseur garde sa largeur intrinsèque (~130 px)
+       et fait déborder la ligne à 320 px (issue #187) ; il rétrécit
+       désormais à côté du libellé et de la valeur, qui ne rétrécissent pas. */
+    min-width: 0;
     min-height: var(--ugg-touch-target);
     accent-color: var(--ugg-accent);
     cursor: pointer;
