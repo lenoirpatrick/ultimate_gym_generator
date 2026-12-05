@@ -10,6 +10,12 @@ mkdir -p "$(dirname "${DJANGO_DB_PATH}")" "${DJANGO_MEDIA_ROOT}"
 
 python manage.py migrate --noinput
 
+# Illustrations du catalogue absentes du volume média (issue #182) : une base
+# reprise arrive avec ses exercices, jamais réimportés. Seuls les fichiers
+# manquants sont copiés, rien n'est écrit en base. load_exercises n'est pas
+# appelée ici : une installation neuve passe par l'écran de chargement.
+python manage.py sync_exercise_images
+
 # --timeout 200 : un appel à Claude Gateway peut durer jusqu'à 180 s
 # (docs/INSTALL.md, « Fournisseurs d'IA ») ; au défaut de 30 s, le worker
 # serait tué en pleine génération.

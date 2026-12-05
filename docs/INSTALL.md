@@ -345,8 +345,12 @@ ne réécrit pas une sortie inchangée, et `make css` la marque à jour.
 - **Tout ce qui persiste vit dans `/data`** : la base (`/data/db.sqlite3`) et
   les médias (`/data/media` — avatars, illustrations du catalogue). Le reste de
   l'image se remplace à chaque mise à jour.
-- Au démarrage, le conteneur applique les **migrations**, puis lance Gunicorn
-  sur le port 5907 (`docker/entrypoint.sh`). Une **sonde de santé** interroge
+- Au démarrage, le conteneur applique les **migrations**, recopie les
+  **illustrations du catalogue absentes** du volume média
+  (`sync_exercise_images`, issue #182 — seuls les fichiers manquants, rien
+  n'est écrit en base), puis lance Gunicorn sur le port 5907
+  (`docker/entrypoint.sh`). Le catalogue lui-même n'est jamais chargé d'office :
+  une installation neuve passe par l'écran de chargement. Une **sonde de santé** interroge
   `/healthz` toutes les 30 s.
 - Le conteneur tourne sous l'**uid 1000**, sans droits root.
 
@@ -422,7 +426,9 @@ Depuis une installation locale (virtualenv + Gunicorn sous systemd) :
    ```
 
    (Chemins à adapter si l'ancien `.env` définissait `DJANGO_DB_PATH` ou
-   `DJANGO_MEDIA_ROOT`.)
+   `DJANGO_MEDIA_ROOT`.) Sans copie de `media`, les illustrations du catalogue
+   reviennent seules au démarrage du conteneur ; seuls les avatars seraient
+   perdus.
 4. **Reprendre les deux secrets de l'ancien `.env`**, à l'identique :
    `DJANGO_SECRET_KEY` (sans quoi toutes les sessions sont perdues) et surtout
    `CREDENTIALS_ENCRYPTION_KEY` — c'est elle qui déchiffre les clés d'IA et le
@@ -464,5 +470,6 @@ côté Stack (option de construction avant déploiement).
 | `Bad Request (400)` | L'adresse utilisée n'est pas dans `DJANGO_ALLOWED_HOSTS`. |
 | Erreur CSRF (403) à la connexion | `DJANGO_CSRF_TRUSTED_ORIGINS` doit reprendre l'adresse exacte, schéma et port compris (`http://192.168.1.54:5907`). |
 | Alerte « ne se déchiffre plus » dans Configuration | `CREDENTIALS_ENCRYPTION_KEY` différente de celle d'origine (§ 8.3, point 4). |
+| Illustrations d'exercices en 404 | Redémarrer le conteneur : il recopie les fichiers absents de `/data/media` (journal « Illustrations copiées : … »). Hors conteneur : `python manage.py sync_exercise_images`. |
 | Stack *unhealthy* | Journal du conteneur dans Komodo : une migration en échec ou une erreur de configuration y est écrite en clair. |
 
