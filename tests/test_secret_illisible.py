@@ -205,3 +205,58 @@ def test_une_carte_d_entite_ne_tombe_pas_en_erreur(connexion_illisible, logged_c
     assert get_client() is None
     assert response.status_code == 200
     assert "pas configuré" in response.content.decode()
+
+
+# --------------------------------------------------------------------------- #
+# Clé de chiffrement absente ou invalide (issue #188)
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture(params=["", "pas-une-cle-fernet"], ids=["absente", "invalide"])
+def cle_inutilisable(request, settings):
+    """Un fournisseur et une connexion en base, puis une clé absente ou invalide."""
+    ProviderCredential.objects.create(provider="gemini", secret="cle-gemini")
+    Connection.objects.create(base_url="http://ha.test:8123/", token="jeton-ha")
+    entity = Entity.objects.create(
+        entity_id="switch.ventilateur",
+        label="Ventilateur",
+        show_on_workout=True,
+        show_in_timer=True,
+    )
+    ancienne = settings.CREDENTIALS_ENCRYPTION_KEY
+    settings.CREDENTIALS_ENCRYPTION_KEY = request.param
+    fields._fernet.cache_clear()
+    yield entity
+    settings.CREDENTIALS_ENCRYPTION_KEY = ancienne
+    fields._fernet.cache_clear()
+
+
+def test_sans_cle_aucun_fournisseur_actif(cle_inutilisable, caplog):
+    assert get_active_client() is None
+    assert "CREDENTIALS_ENCRYPTION_KEY" in caplog.text
+
+
+def test_sans_cle_l_ecran_d_une_seance_reste_accessible(cle_inutilisable, logged_client, user):
+    workout = Workout.objects.create(user=user, format=Workout.Format.CIRCUIT, duration_minutes=20)
+
+    response = logged_client.get(reverse("workouts:detail", args=[workout.pk]))
+
+    assert response.status_code == 200
+
+
+def test_sans_cle_le_catalogue_reste_accessible(cle_inutilisable, logged_client):
+    assert logged_client.get(reverse("exercises:list")).status_code == 200
+
+
+def test_sans_cle_une_carte_d_entite_porte_son_erreur(cle_inutilisable, logged_client):
+    response = logged_client.get(reverse("homeassistant:entity", args=[cle_inutilisable.pk]))
+
+    assert response.status_code == 200
+    assert "CREDENTIALS_ENCRYPTION_KEY" in response.content.decode()
+
+
+def test_sans_cle_la_configuration_garde_sa_page_dediee(cle_inutilisable, staff_client):
+    """Le personnel doit toujours apprendre que la clé manque, pas un « non configuré »."""
+    response = staff_client.get(reverse("aiproviders:list"))
+
+    assert response.status_code == 503

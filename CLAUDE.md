@@ -834,6 +834,13 @@ pas — et non par `tailwindcss` directement.
   devient obligatoire : un secret illisible ne se « conserve » pas. Réenregistrer la
   ligne sans nouveau secret réécrit le texte chiffré tel quel, si bien que restaurer
   l'ancienne clé le rend de nouveau lisible.
+- Une clé **absente ou invalide** (issue #188 — par exemple une ligne
+  `CLÉ =valeur` que django-environ ignore) se lit de la même façon hors des
+  écrans de configuration : `get_active_client()` répond « aucun fournisseur »
+  et journalise la cause, si bien que séance et catalogue s'affichent sans
+  conseils ni traduction. Les écrans de configuration gardent leur page dédiée
+  (503, `encryption_key_missing.html`) : le personnel doit apprendre que la clé
+  manque, pas croire à un fournisseur simplement non configuré.
 - Le test de connexion de Claude Gateway vérifie le jeton par `/v1/models`
   (authentifiée, sans lancer Claude Code), affiche le modèle réel retenu, et signale un
   modèle enregistré que la passerelle ne propose plus.
