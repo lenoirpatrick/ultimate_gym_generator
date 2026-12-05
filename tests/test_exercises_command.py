@@ -20,6 +20,31 @@ def executer(*args) -> str:
     return sortie.getvalue()
 
 
+def test_sync_exercise_images_recopie_les_illustrations_absentes(settings, tmp_path):
+    """Lancée par le conteneur à chaque démarrage (issue #182)."""
+    source = tmp_path / "source_images" / "Barbell_Squat"
+    source.mkdir(parents=True)
+    (source / "0.jpg").write_bytes(b"face")
+    settings.EXERCISES_IMAGES_SOURCE = str(tmp_path / "source_images")
+    settings.MEDIA_ROOT = str(tmp_path / "media")
+    sortie = StringIO()
+
+    call_command("sync_exercise_images", stdout=sortie)
+
+    assert (tmp_path / "media" / "exercises" / "Barbell_Squat" / "0.jpg").exists()
+    assert "Illustrations copiées : 1." in sortie.getvalue()
+
+
+def test_sync_exercise_images_sans_rien_a_copier(settings, tmp_path):
+    settings.EXERCISES_IMAGES_SOURCE = str(tmp_path / "introuvable")
+    settings.MEDIA_ROOT = str(tmp_path / "media")
+    sortie = StringIO()
+
+    call_command("sync_exercise_images", stdout=sortie)
+
+    assert "Rien à faire" in sortie.getvalue()
+
+
 @pytest.mark.empty_catalog
 def test_la_commande_charge_le_catalogue():
     sortie = executer()

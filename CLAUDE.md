@@ -719,7 +719,9 @@ pas — et non par `tailwindcss` directement.
 - Les illustrations sont vendorées dans le dépôt (`src/exercises/<id>/*.jpg`, licence
   Unlicense) et copiées vers le stockage média (`/media/exercises/…`) au chargement,
   jamais vers les statiques : le manifeste `collectstatic` est figé à la dernière
-  exécution de la commande, avant que ces fichiers n'existent.
+  exécution de la commande, avant que ces fichiers n'existent. Le conteneur
+  recopie aussi les fichiers absents à chaque démarrage (`sync_exercise_images`,
+  issue #182) : une base reprise arrive avec ses exercices, jamais réimportés.
 - Une fiche non traduite propose aussi un bouton **« Traduire cette fiche en français »**
   (issue #31), dans le partiel commun `exercises/partials/description.html` — visible
   depuis le catalogue comme depuis le rappel en séance. Contrairement au rechargement en

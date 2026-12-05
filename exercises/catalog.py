@@ -291,17 +291,19 @@ def images_source_path() -> Path:
     return Path(settings.EXERCISES_IMAGES_SOURCE)
 
 
-def sync_images(paths: list[str]) -> None:
+def sync_images(paths: list[str]) -> int:
     """Copie vers le stockage média les illustrations encore absentes (issue #29).
 
     Les fichiers sont vendorés dans le dépôt (licence Unlicense), au même
     chemin relatif que celui stocké sur l'exercice. Un fichier déjà copié n'est
     pas relu : l'opération reste bon marché à chaque réimport. Une source
     manquante est ignorée — les illustrations sont un supplément, jamais une
-    condition pour que le référentiel se charge.
+    condition pour que le référentiel se charge. Retourne le nombre de
+    fichiers copiés.
     """
     source_root = images_source_path()
     media_root = Path(settings.MEDIA_ROOT) / "exercises"
+    copied = 0
 
     for relative in paths:
         destination = media_root / relative
@@ -314,6 +316,23 @@ def sync_images(paths: list[str]) -> None:
 
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(origin, destination)
+        copied += 1
+
+    return copied
+
+
+def sync_all_images() -> int:
+    """Recopie les illustrations absentes de tout le catalogue en base (issue #182).
+
+    Une base reprise d'une autre installation arrive avec ses exercices déjà
+    chargés : l'import, qui copie habituellement les illustrations, ne repasse
+    jamais, et un volume média vide les laisse toutes en 404. Ne lit que la
+    base, n'y écrit rien. Retourne le nombre de fichiers copiés.
+    """
+    copied = 0
+    for images in Exercise.objects.values_list("images", flat=True).iterator():
+        copied += sync_images(images or [])
+    return copied
 
 
 @lru_cache(maxsize=1)

@@ -327,6 +327,57 @@ def test_import_batch_synchronise_les_illustrations_du_lot(settings, tmp_path):
     assert copie.exists()
 
 
+def _source_illustrations(tmp_path, settings) -> None:
+    """Source vendorée des deux illustrations du squat, média vide."""
+    source = tmp_path / "source_images" / "Barbell_Squat"
+    source.mkdir(parents=True)
+    (source / "0.jpg").write_bytes(b"face")
+    (source / "1.jpg").write_bytes(b"profil")
+    settings.EXERCISES_IMAGES_SOURCE = str(tmp_path / "source_images")
+    settings.MEDIA_ROOT = str(tmp_path / "media")
+
+
+def test_sync_all_images_recopie_les_illustrations_d_un_catalogue_deja_charge(settings, tmp_path):
+    """Base reprise, volume média neuf : les illustrations reviennent (issue #182)."""
+    _source_illustrations(tmp_path, settings)
+
+    copied = catalog.sync_all_images()
+
+    media = tmp_path / "media" / "exercises" / "Barbell_Squat"
+    assert copied == 2
+    assert (media / "0.jpg").read_bytes() == b"face"
+    assert (media / "1.jpg").read_bytes() == b"profil"
+
+
+def test_sync_all_images_ne_copie_que_les_fichiers_absents(settings, tmp_path):
+    _source_illustrations(tmp_path, settings)
+    media = tmp_path / "media" / "exercises" / "Barbell_Squat"
+    media.mkdir(parents=True)
+    (media / "0.jpg").write_bytes(b"deja-la")
+
+    copied = catalog.sync_all_images()
+
+    assert copied == 1
+    assert (media / "0.jpg").read_bytes() == b"deja-la"
+    assert catalog.sync_all_images() == 0
+
+
+def test_sync_all_images_n_ecrit_rien_en_base(settings, tmp_path, django_assert_num_queries):
+    _source_illustrations(tmp_path, settings)
+
+    with django_assert_num_queries(1):
+        catalog.sync_all_images()
+
+
+@pytest.mark.empty_catalog
+def test_sync_all_images_sans_catalogue_ne_fait_rien(settings, tmp_path):
+    """Installation neuve : rien à copier, l'écran de chargement s'en chargera."""
+    _source_illustrations(tmp_path, settings)
+
+    assert catalog.sync_all_images() == 0
+    assert not (tmp_path / "media").exists()
+
+
 def test_les_adresses_d_illustration_pointent_vers_le_media(settings):
     settings.MEDIA_URL = "/media/"
 
