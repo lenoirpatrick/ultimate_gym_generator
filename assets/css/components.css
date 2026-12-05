@@ -1471,8 +1471,15 @@
     min-height: 0;
 }
 
+/* Zone du haut compressible (issue #186) : sur un écran court, c'est elle qui
+   cède la place, et non la timeline. Elle défile alors en interne — chrono,
+   avancement et commandes restent en tête, volume et bandeau Maison passent
+   dessous. Avant, en `flex: none`, le bandeau Maison réduisait la timeline à
+   24 px sur un téléphone. */
 .ugg-timer__display {
-    flex: none;
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
     padding: calc(var(--ugg-space-6) + var(--ugg-safe-top)) var(--ugg-space-4) var(--ugg-space-4);
     border-bottom: 1px solid var(--ugg-border);
     text-align: center;
@@ -1597,6 +1604,10 @@
 
 .ugg-timer__volume input[type="range"] {
     flex: 1 1 auto;
+    /* Sans `min-width: 0`, le curseur garde sa largeur intrinsèque (~130 px)
+       et fait déborder la ligne à 320 px (issue #187) ; il rétrécit
+       désormais à côté du libellé et de la valeur, qui ne rétrécissent pas. */
+    min-width: 0;
     min-height: var(--ugg-touch-target);
     accent-color: var(--ugg-accent);
     cursor: pointer;
@@ -1612,12 +1623,15 @@
 }
 
 .ugg-timer__timeline {
-    /* `flex: 1 1 auto` seul ne suffit pas à borner la hauteur d'un enfant flex
-       dont le contenu dépasse l'espace disponible — sans `min-height: 0`, la
-       liste grandirait avec son contenu au lieu de défiler en interne, et le
-       panneau `.ugg-timer__current` qui la suit n'aurait plus de place. */
-    flex: 1 1 auto;
-    min-height: 0;
+    /* Base nulle (issue #186) : la liste ne prend que la place laissée par la
+       zone du haut, qui garde sa hauteur complète tant qu'elle tient — avec
+       `auto`, le manque de place se répartissait au prorata des contenus et
+       le chrono sortait du cadre. Elle défile en interne au-delà. */
+    flex: 1 1 0;
+    /* Plancher : la ligne en cours et l'amorce de la suivante (une ligne fait
+       3.75rem, vignette de 2.75rem et ses marges) restent visibles ; sous ce
+       seuil, c'est la zone du haut qui défile à sa place. */
+    min-height: 7.5rem;
     display: grid;
     align-content: start;
     gap: var(--ugg-space-1);
@@ -1690,9 +1704,14 @@
    lisible qu'une ligne de la timeline, pour s'y référer d'un coup d'œil
    pendant l'effort sans avoir à chercher la bonne ligne dans la liste. */
 .ugg-timer__current {
-    flex: 0 0 auto;
+    /* Compressible jusqu'à son `min-height` (issue #186) : sur un écran court,
+       il rend sa part avant que les commandes du minuteur ne sortent du cadre. */
+    flex: 0 1 auto;
     display: flex;
-    align-items: center;
+    /* `safe` : un contenu plus haut que le panneau déborderait des deux côtés
+       en centrage simple, et sa partie haute — le nom de l'exercice — sortirait
+       hors de portée du défilement. */
+    align-items: safe center;
     gap: var(--ugg-space-4);
     min-height: 34vh;
     max-height: 44vh;
