@@ -370,6 +370,17 @@ pas — et non par `tailwindcss` directement.
   empilement vertical plutôt que la photo étroite du mobile). Markup et JS inchangés par
   ailleurs : `workout_timer.js` cible des `id`, jamais la structure de leurs parents, ce
   qui a permis d'envelopper sans y toucher.
+- Quand la hauteur manque (issue #186 — bandeau Maison sur un téléphone), l'ordre de
+  priorité est : **chrono et commandes**, puis **timeline**, puis **panneau de
+  l'exercice en cours**, et en dernier volume et bandeau Maison. La zone du haut
+  (`.ugg-timer__display`) est compressible et défile en interne, chrono en tête ;
+  la timeline (`flex: 1 1 0`) ne prend que la place restante, avec un plancher de
+  `7.5rem` (la ligne en cours et l'amorce de la suivante) ; le panneau du bas cède
+  jusqu'à son `min-height` (34vh) et centre son contenu en `safe center`, pour que
+  le nom de l'exercice ne sorte jamais par le haut. Mesuré : à 390×844 et au-delà,
+  tout reste visible sauf le bandeau Maison, à faire défiler ; à 320×640, les
+  commandes demandent elles aussi de faire défiler la zone du haut — limite assumée,
+  le projet n'a qu'une rupture d'affichage (en largeur).
 - Le **séparateur** entre les deux colonnes se déplace (issue #121) : élément
   `.ugg-timer__splitter` (patron ARIA « window splitter » — `role="separator"`,
   focusable, `aria-valuenow` en pourcentage), glissé à la souris ou au doigt (Pointer
