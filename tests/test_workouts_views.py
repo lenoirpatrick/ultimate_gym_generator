@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from accounts.models import UserEquipment
 from exercises import translation
-from exercises.models import Exercise, Muscle, UnavailableExercise
+from exercises.models import Exercise, Favorite, Muscle, UnavailableExercise
 from workouts import generator
 from workouts.models import Workout, WorkoutExercise
 
@@ -730,13 +730,24 @@ def test_un_exercice_de_seance_se_rafraichit(logged_client, user):
     assert f'id="seance-exercice-{item.pk}"' in response.content.decode()
 
 
+def _timeline(content: str) -> str:
+    """Timeline du minuteur, consignes imbriquées comprises : les listes `<ol>`
+    de consignes ferment avant elle, une expression non gourmande s'y arrêterait."""
+    start = re.search(r'<ol[^>]*id="minuteur-timeline"', content)
+    assert start, "timeline du minuteur absente"
+    depth = 0
+    for tag in re.finditer(r"<ol\b|</ol>", content[start.start() :]):
+        depth += -1 if tag.group(0) == "</ol>" else 1
+        if depth == 0:
+            return content[start.start() : start.start() + tag.end()]
+    raise AssertionError("timeline du minuteur non refermée")
+
+
 def _timeline_oob(content: str) -> str:
     """Timeline du minuteur renvoyée hors cible (issue #130)."""
-    match = re.search(
-        r'<ol[^>]*id="minuteur-timeline"[^>]*hx-swap-oob="true".*?</ol>', content, re.S
-    )
-    assert match, "timeline du minuteur absente de la réponse"
-    return match.group(0)
+    timeline = _timeline(content)
+    assert 'hx-swap-oob="true"' in timeline.split(">", 1)[0]
+    return timeline
 
 
 def test_changer_l_exercice_met_a_jour_la_timeline_du_minuteur(logged_client, user):
@@ -765,6 +776,61 @@ def test_ecarter_l_exercice_met_a_jour_la_timeline_du_minuteur(logged_client, us
     timeline = _timeline_oob(logged_client.post(url).content.decode())
 
     assert "Dumbbell Bench Press" in timeline
+
+
+def _toggle_pressed(content: str, exercise: Exercise) -> str | None:
+    """État `aria-pressed` de la bascule favori d'un exercice, ou `None` sans bascule."""
+    url = reverse("exercises:toggle_favorite", args=[exercise.pk])
+    match = re.search(rf'aria-pressed="(\w+)"\s+hx-post="{re.escape(url)}"', content)
+    return match.group(1) if match else None
+
+
+def test_la_timeline_du_minuteur_porte_la_bascule_favori(logged_client, user):
+    """Marquer un favori sans quitter la séance en cours (issue #183)."""
+    squat = Exercise.objects.get(slug="Barbell_Squat")
+    Favorite.objects.create(user=user, exercise=squat)
+    workout = build_workout(user, squat)
+
+    content = logged_client.get(reverse("workouts:detail", args=[workout.pk])).content.decode()
+
+    assert _toggle_pressed(_timeline(content), squat) == "true"
+    assert 'id="minuteur-exercice-actuel-favori"' in content
+
+
+def test_la_bascule_de_la_timeline_suit_un_exercice_non_favori(logged_client, user):
+    squat = Exercise.objects.get(slug="Barbell_Squat")
+    workout = build_workout(user, squat)
+
+    content = logged_client.get(reverse("workouts:detail", args=[workout.pk])).content.decode()
+
+    assert _toggle_pressed(_timeline(content), squat) == "false"
+
+
+def test_changer_l_exercice_garde_les_favoris_de_la_timeline(logged_client, user):
+    """La timeline renvoyée hors cible relit l'état favori de toutes ses lignes,
+    pas seulement celui du remplaçant (issue #183)."""
+    squat = Exercise.objects.get(slug="Barbell_Squat")
+    autre = Exercise.objects.exclude(slug__in=["Barbell_Squat", "Dumbbell_Bench_Press"]).first()
+    UserEquipment.objects.create(user=user, equipment="dumbbell", mode="fixed", weights=[10])
+    workout = build_workout(user, squat)
+    workout.muscles.set(Muscle.objects.filter(slug="chest"))
+    WorkoutExercise.objects.create(
+        workout=workout,
+        position=2,
+        block_index=0,
+        block_label="Bloc 1",
+        exercise=autre,
+        rounds=3,
+        reps=[10, 10, 10],
+        rest_seconds=60,
+    )
+    Favorite.objects.create(user=user, exercise=autre)
+    item = workout.items.get(position=1)
+
+    response = logged_client.post(reverse("workouts:exercise_refresh", args=[workout.pk, item.pk]))
+
+    timeline = _timeline_oob(response.content.decode())
+    assert _toggle_pressed(timeline, autre) == "true"
 
 
 def test_la_timeline_de_la_page_n_est_pas_hors_cible(logged_client, user):

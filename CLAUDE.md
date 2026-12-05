@@ -530,6 +530,17 @@ pas — et non par `tailwindcss` directement.
   par `workout_detail` et `workout_exercise_refresh` — ce dernier remplace l'exercice,
   l'état favori doit suivre le remplaçant) ; le partiel n'introduit aucune route
   propre, il réutilise `exercises:toggle_favorite` tel quel.
+- Le **minuteur** porte la même bascule (issue #183) : sur chaque ligne de sa
+  timeline (`timer_timeline.html`, calée à droite, le nom passe à la ligne plutôt
+  qu'elle ne s'écrase) et dans le panneau de l'exercice en cours, à la suite de
+  ses étiquettes (`#minuteur-exercice-actuel-favori`, clonée depuis la ligne par
+  `updateCurrentExercisePanel()` puis confiée à `htmx.process`). Marquer un
+  favori n'interrompt ni ne met en pause le décompte. Un même exercice ayant
+  plusieurs bascules sur l'écran (déroulé, ligne, panneau), `workout_timer.js`
+  aligne toutes celles qui partagent sa route dès que l'une se remplace
+  (`htmx:load`) — classe, `aria-pressed` et contenu recopiés, écouteurs htmx
+  conservés. La timeline renvoyée hors cible après un changement d'exercice
+  relit l'état favori de **toutes** ses lignes (`_render_exercise_item`).
 - La bascule **« Matériel absent »** d'une carte du catalogue
   (`exercises/partials/unavailable_button.html`, issue #127) suit les mêmes règles :
   libellé constant, état par `aria-pressed` et par le remplissage de l'icône (cercle

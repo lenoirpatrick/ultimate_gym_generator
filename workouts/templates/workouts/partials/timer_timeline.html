@@ -19,7 +19,13 @@ le même principe : `.ugg-timer__step-instructions`, cachée ici, est clonée
 dans le panneau par `updateCurrentExercisePanel()` — une seule source, pas de
 duplication dans le JSON.
 
-Attend `workout`. `oob` (facultatif, issue #130) : rendue hors cible après un
+Chaque ligne porte la bascule favori de son exercice (issue #183) : la même
+que le déroulé, sur la même route. `updateCurrentExercisePanel()` la clone
+dans le panneau de l'exercice en cours, et `workout_timer.js` aligne toutes
+les bascules d'un même exercice dès que l'une change d'état.
+
+Attend `workout`, ses exercices annotés de `is_favorite`
+(workouts.views._annotate_favorites). `oob` (facultatif, issue #130) : rendue hors cible après un
 changement d'exercice, pour remplacer la timeline de la modale sans recharger
 l'écran — voir partials/exercise_item_response.html.
 {% endcomment %}
@@ -47,6 +53,7 @@ l'écran — voir partials/exercise_item_response.html.
                         {% endif %}
                     </span>
                 </span>
+                {% include "exercises/partials/favorite_button.html" with exercise=item.exercise %}
                 {% include "workouts/partials/timer_step_instructions.html" with item=item %}
             </li>
         {% endfor %}
