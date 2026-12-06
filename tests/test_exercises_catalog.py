@@ -1,5 +1,6 @@
 """Import du catalogue : fidélité des données, idempotence, découpage en lots."""
 
+import importlib
 import json
 
 import pytest
@@ -519,3 +520,59 @@ def test_le_catalogue_livre_classe_la_corde_a_sauter():
 
     assert set(catalog.EQUIPMENT_OVERRIDES) <= slugs
     assert catalog.EQUIPMENT_OVERRIDES["Rope_Jumping"] in Exercise.Equipment.values
+
+
+# --------------------------------------------------------------------------- #
+# Pliométriques de type circuit reclassées en cardio (issue #200)
+# --------------------------------------------------------------------------- #
+
+
+def _livre() -> dict[str, dict]:
+    source = json.loads((catalog.settings.BASE_DIR / "src" / "exercises.json").read_text("utf-8"))
+    return {entry["id"]: entry for entry in source}
+
+
+def test_un_reclassement_en_cardio_prime_sur_la_source(monkeypatch):
+    monkeypatch.setattr(catalog, "CARDIO_OVERRIDES", frozenset({"Barbell_Squat"}))
+
+    catalog.import_all()
+
+    assert Exercise.objects.get(slug="Barbell_Squat").category == Exercise.Category.CARDIO
+    assert Exercise.objects.get(slug="Calf_Stretch").category == Exercise.Category.STRETCHING
+
+
+def test_chaque_fiche_reclassee_est_une_pliometrie_au_poids_du_corps_du_catalogue_livre():
+    """Garde-fou : un identifiant mal recopié ne reclasserait rien, silencieusement."""
+    livre = _livre()
+
+    assert not catalog.CARDIO_OVERRIDES - livre.keys()
+    for slug in catalog.CARDIO_OVERRIDES:
+        assert livre[slug]["category"] == "plyometrics"
+        assert livre[slug]["equipment"] in (None, "body only")
+
+
+def test_la_migration_reprend_la_liste_du_catalogue():
+    migration = importlib.import_module("exercises.migrations.0007_pliometrie_en_cardio")
+
+    assert set(migration.SLUGS) == catalog.CARDIO_OVERRIDES
+
+
+def test_la_migration_reclasse_une_base_deja_chargee():
+    from django.apps import apps
+
+    migration = importlib.import_module("exercises.migrations.0007_pliometrie_en_cardio")
+    Exercise.objects.create(
+        slug="Star_Jump", name="Star Jump", category="plyometrics", level="beginner"
+    )
+    Exercise.objects.create(
+        slug="Split_Jump", name="Split Jump", category="plyometrics", level="beginner"
+    )
+
+    migration.classer_en_cardio(apps, None)
+
+    assert Exercise.objects.get(slug="Star_Jump").category == Exercise.Category.CARDIO
+    assert Exercise.objects.get(slug="Split_Jump").category == Exercise.Category.PLYOMETRICS
+
+    migration.rendre_a_la_pliometrie(apps, None)
+
+    assert Exercise.objects.get(slug="Star_Jump").category == Exercise.Category.PLYOMETRICS

@@ -191,7 +191,13 @@ pas — et non par `tailwindcss` directement.
   jamais par la seule couleur du texte.
 - Le catalogue s'ouvre sur le **type d'exercice** (`Exercise.Category` : étirement,
   cardio, renforcement…), premier des critères — c'est celui qui écarte le plus de
-  fiches d'un seul geste.
+  fiches d'un seul geste. Les pliométriques qui s'enchaînent en rythme dans un
+  circuit (Star Jump, Mountain Climbers, Fast Skipping, tuck jumps…) sont
+  **reclassées en cardio** (`exercises.catalog.CARDIO_OVERRIDES`, migration
+  `exercises.0007`, issue #200) : la source les range en « plyometrics », et le
+  filtre Cardio ne montrait presque que des machines. Liste relue fiche par fiche ;
+  les sauts de puissance à effort maximal isolé restent en pliométrie. Sans effet
+  sur le générateur, qui ne filtre pas par type.
 - Une **recherche texte** (`.ugg-search`, champ `type="search"`) se cumule (ET) avec les
   critères fermés, exactement comme l'un d'entre eux. Elle est **dynamique** — mise à
   jour à la frappe — via un second déclencheur HTMX sur le même formulaire
