@@ -9,7 +9,7 @@ Attend `workout`, `queue` (ou `None`), `exercise` et `items`.
 {% if queue %}
     {% include "workouts/partials/translation_queue.html" with workout=workout queue=queue %}
 {% endif %}
-{% include "exercises/partials/description.html" with exercise=exercise can_translate=True oob=True %}
+{% include "exercises/partials/description.html" with exercise=exercise can_translate=True description_oob=True %}
 {% for item in items %}
-    {% include "workouts/partials/timer_step_instructions.html" with item=item oob=True %}
+    {% include "workouts/partials/timer_step_instructions.html" with item=item instructions_oob=True %}
 {% endfor %}

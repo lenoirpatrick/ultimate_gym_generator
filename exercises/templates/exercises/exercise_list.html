@@ -31,7 +31,7 @@
           method="get"
           action="{{ base_url }}"
           hx-get="{{ base_url }}"
-          hx-trigger="change, keyup changed delay:400ms from:#recherche-input"
+          hx-trigger="change[target.type!=='search'], input changed delay:400ms from:#recherche-input"
           hx-target="#resultats"
           hx-push-url="true"
           hx-indicator="#recherche-en-cours">

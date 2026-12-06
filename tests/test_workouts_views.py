@@ -833,6 +833,22 @@ def test_changer_l_exercice_garde_les_favoris_de_la_timeline(logged_client, user
     assert _toggle_pressed(timeline, autre) == "true"
 
 
+def test_les_consignes_de_la_timeline_renvoyee_ne_partent_pas_hors_cible(logged_client, user):
+    """La timeline part entière hors cible ; ses lignes n'ont pas à le faire une seconde
+    fois (issue #197) — elles héritaient du drapeau `oob` de la timeline."""
+    squat = Exercise.objects.get(slug="Barbell_Squat")
+    UserEquipment.objects.create(user=user, equipment="dumbbell", mode="fixed", weights=[10])
+    workout = build_workout(user, squat)
+    workout.muscles.set(Muscle.objects.filter(slug="chest"))
+    item = workout.items.first()
+
+    response = logged_client.post(reverse("workouts:exercise_refresh", args=[workout.pk, item.pk]))
+
+    timeline = _timeline_oob(response.content.decode())
+    assert 'id="minuteur-consignes-' in timeline
+    assert timeline.count("hx-swap-oob") == 1
+
+
 def test_la_timeline_de_la_page_n_est_pas_hors_cible(logged_client, user):
     """Rendue avec la page, la timeline est à sa place : pas de swap hors cible."""
     squat = Exercise.objects.get(slug="Barbell_Squat")

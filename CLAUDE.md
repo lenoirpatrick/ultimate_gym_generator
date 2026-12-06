@@ -195,7 +195,13 @@ pas — et non par `tailwindcss` directement.
 - Une **recherche texte** (`.ugg-search`, champ `type="search"`) se cumule (ET) avec les
   critères fermés, exactement comme l'un d'entre eux. Elle est **dynamique** — mise à
   jour à la frappe — via un second déclencheur HTMX sur le même formulaire
-  (`keyup changed delay:400ms from:#recherche-input`), sans aucun script custom.
+  (`input changed delay:400ms from:#recherche-input`), sans aucun script custom.
+  Le déclencheur `change` du formulaire **exclut le champ de recherche**
+  (`change[target.type!=='search']`, issue #197) : quitter le champ émettait un
+  `change` qui relançait la même requête, et les résultats se remplaçaient sous le
+  clic suivant — « Comment l'exécuter » s'ouvrait puis se refermait aussitôt.
+  `input` plutôt que `keyup` : un collage à la souris ou la croix d'effacement du
+  champ relancent aussi la recherche.
 
 ### Blocs de séance
 
@@ -272,7 +278,8 @@ pas — et non par `tailwindcss` directement.
   Bras / Jambes / Dos / Abdos (`exercises.catalog.QUICK_ZONES`, puces
   `.ugg-filter__option--standalone` cumulables en OU, ET avec la recherche et les
   favoris). Même patron dynamique que le catalogue : un seul formulaire, second
-  déclencheur HTMX débouncé (`keyup changed delay:400ms`), adresse réécrite. Découpage
+  déclencheur HTMX débouncé (`input changed delay:400ms`, `change` hors champ de
+  recherche — voir le catalogue), adresse réécrite. Découpage
   volontairement plus grossier que les régions de composition (`MUSCLE_REGIONS`) : un
   filtre d'historique se manie au pouce. Une recherche sans résultat a son propre état
   vide, distinct de « Aucun favori » et de « Aucune séance ».
