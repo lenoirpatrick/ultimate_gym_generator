@@ -89,6 +89,14 @@ class UnavailableExercise(models.Model):
         return f"{self.exercise} — {self.user}"
 
 
+#: Licence du catalogue livré d'origine (free-exercise-db, issue #194).
+UNLICENSE = "Unlicense"
+UNLICENSE_URL = "https://unlicense.org/"
+
+#: Licences de domaine public : aucune mention n'est exigée sur la fiche.
+PUBLIC_DOMAIN_LICENSES = frozenset({UNLICENSE, "CC0"})
+
+
 class Exercise(models.Model):
     """Exercice du référentiel.
 
@@ -135,6 +143,10 @@ class Exercise(models.Model):
         JUMP_ROPE = "jump rope", "Corde à sauter"
         OTHER = "other", "Autre"
 
+    class Source(models.TextChoices):
+        FREE_EXERCISE_DB = "free-exercise-db", "free-exercise-db"
+        WGER = "wger", "wger.de"
+
     slug = models.SlugField("identifiant", max_length=80, unique=True)
     name = models.CharField("nom", max_length=120)
 
@@ -165,6 +177,18 @@ class Exercise(models.Model):
     instructions_fr = models.JSONField("consignes (français)", default=list, blank=True)
     images = models.JSONField("illustrations", default=list, blank=True)
 
+    # Provenance et licence de la fiche (issue #194) : les sources sous
+    # Creative Commons BY ou BY-SA exigent de créditer l'auteur, de nommer la
+    # licence et d'indiquer l'origine, fiche par fiche. Les valeurs par défaut
+    # sont celles du catalogue livré d'origine, free-exercise-db (Unlicense).
+    source = models.CharField(
+        "source", max_length=24, choices=Source.choices, default=Source.FREE_EXERCISE_DB
+    )
+    license = models.CharField("licence", max_length=32, default=UNLICENSE)
+    license_url = models.URLField("adresse de la licence", blank=True, default=UNLICENSE_URL)
+    license_author = models.CharField("auteur", max_length=255, blank=True)
+    source_url = models.URLField("fiche d'origine", blank=True)
+
     class Meta:
         verbose_name = "exercice"
         verbose_name_plural = "exercices"
@@ -176,6 +200,16 @@ class Exercise(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def requires_attribution(self) -> bool:
+        """Vrai si la licence impose de créditer la fiche (issue #194).
+
+        Domaine public (Unlicense, CC0) : aucune mention exigée, rien n'est
+        affiché. Toute autre licence connue ou non est créditée — mieux vaut
+        une mention de trop qu'une obligation oubliée.
+        """
+        return self.license not in PUBLIC_DOMAIN_LICENSES
 
     @property
     def image_urls(self) -> list[str]:

@@ -20,7 +20,7 @@ from django.db import transaction
 from django.db.models import QuerySet
 
 from . import translation
-from .models import Exercise, Muscle
+from .models import UNLICENSE, UNLICENSE_URL, Exercise, Muscle
 
 #: Nombre d'exercices traités par appel. Assez petit pour qu'un lot reste bref
 #: — la barre doit avancer visiblement — assez grand pour éviter des dizaines
@@ -445,6 +445,7 @@ def import_batch(offset: int, size: int | None = None, translate: bool = False) 
                 ),
                 "instructions": entry.get("instructions") or [],
                 "images": entry.get("images") or [],
+                **_provenance(entry),
             },
         )
         exercise.primary_muscles.set(_resolve(entry.get("primaryMuscles"), muscles))
@@ -459,6 +460,22 @@ def import_batch(offset: int, size: int | None = None, translate: bool = False) 
                 exercise.save(update_fields=["instructions_fr"])
 
     return offset + len(tranche)
+
+
+def _provenance(entry: dict) -> dict[str, str]:
+    """Source et licence d'une fiche (issue #194).
+
+    Une entrée qui ne les porte pas vient du catalogue livré d'origine,
+    free-exercise-db, sous Unlicense. Une source inconnue retombe sur ce même
+    catalogue plutôt que d'enregistrer une valeur hors des choix.
+    """
+    return {
+        "source": _valid(entry.get("source"), Exercise.Source) or Exercise.Source.FREE_EXERCISE_DB,
+        "license": entry.get("license") or UNLICENSE,
+        "license_url": entry.get("license_url") or ("" if entry.get("license") else UNLICENSE_URL),
+        "license_author": entry.get("license_author") or "",
+        "source_url": entry.get("source_url") or "",
+    }
 
 
 def _resolve(slugs: list[str] | None, muscles: dict[str, Muscle]) -> list[Muscle]:

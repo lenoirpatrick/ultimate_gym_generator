@@ -129,6 +129,12 @@ fournisseur IA actif (`/settings/ai/`).
 illustrations (`src/exercises/`) proviennent de
 [`yuhonas/free-exercise-db`](https://github.com/yuhonas/free-exercise-db),
 publié sous licence Unlicense (domaine public).
+Chaque fiche enregistre sa source, sa licence, son auteur et l'adresse de la
+fiche d'origine (`Exercise.source`, `license`, `license_url`,
+`license_author`, `source_url`). Une entrée du catalogue qui ne les précise
+pas est réputée venir de free-exercise-db, sous Unlicense. Une fiche dont la
+licence exige une mention (tout sauf Unlicense et CC0) l'affiche en pied de
+ses consignes, au catalogue comme dans le rappel en séance.
 
 ### Fournisseurs d'IA
 

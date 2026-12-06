@@ -989,6 +989,19 @@
 }
 
 /* Galerie repliée : position de départ / position d'exécution (issue #29). */
+/* Mention de source et de licence d'une fiche (issue #194) : discrète, en
+   pied — un crédit, pas une consigne. Liens soulignés, lisibles hors couleur. */
+.ugg-exercise__credit {
+    margin-top: var(--ugg-space-3);
+    color: var(--ugg-text-muted);
+    font-size: 0.75rem;
+}
+
+.ugg-exercise__credit a {
+    color: inherit;
+    text-decoration: underline;
+}
+
 .ugg-exercise__gallery {
     display: flex;
     flex-wrap: wrap;
