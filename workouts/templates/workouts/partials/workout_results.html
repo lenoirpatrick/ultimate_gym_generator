@@ -2,7 +2,7 @@
 Grille des séances. Bloc remplacé à chaque changement du filtre « favoris » —
 voir workouts.views.workout_list.
 
-Deux parties (issue #107) : titre/date/favori/durée d'abord — le bouton
+Deux parties (issue #107) : titre/date/favori/durée/note (issue #191) d'abord — le bouton
 favori reste toujours sous le nom et la date, jamais poussé à droite par une
 liste de muscles longue — puis, sur sa propre ligne, ce qui a été travaillé :
 muscles en étiquettes, puis matériel en pictogrammes (issue #154,
@@ -36,6 +36,7 @@ confirmation en tête.
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                     {% include "workouts/partials/favorite_button.html" with workout=workout %}
                     <span class="ugg-tag ugg-tag--accent">{{ workout.planned_minutes }} min</span>
+                    {% include "workouts/partials/rating_stars.html" with workout=workout %}
                     {% if workout.name %}
                         <span class="ugg-tag">{{ workout.get_format_display }}</span>
                     {% endif %}

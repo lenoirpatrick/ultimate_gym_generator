@@ -6,9 +6,13 @@ adresse reste valable — ce qu'un simple affichage éphémère ne permettrait p
 """
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator
 from django.db import models
 
 from exercises.models import Exercise, Muscle
+
+#: Note maximale d'une séance, en étoiles (issue #191).
+MAX_RATING = 5
 
 
 class Workout(models.Model):
@@ -93,6 +97,13 @@ class Workout(models.Model):
     #: cours de route ne compte pas : seule une exécution complète l'actualise.
     last_performed_at = models.DateTimeField("dernière exécution", null=True, blank=True)
 
+    #: Appréciation de la séance, de 0 à 5 étoiles (issue #191) — 0 tant
+    #: qu'elle n'est pas notée : « pas de note » et « zéro étoile » se lisent
+    #: pareil, inutile de distinguer `None` d'un zéro choisi.
+    rating = models.PositiveSmallIntegerField(
+        "note", default=0, validators=[MaxValueValidator(MAX_RATING)]
+    )
+
     #: Rédigés par l'IA après coup, et mémorisés pour ne pas rappeler le
     #: fournisseur à chaque consultation.
     coaching_notes = models.TextField("conseils", blank=True)
@@ -113,6 +124,11 @@ class Workout(models.Model):
     @property
     def planned_minutes(self) -> int:
         return round(self.planned_seconds / 60)
+
+    @property
+    def rating_stars(self) -> list[tuple[int, bool]]:
+        """Étoiles de la note, de 1 à `MAX_RATING` : `(valeur, pleine)`."""
+        return [(value, value <= self.rating) for value in range(1, MAX_RATING + 1)]
 
     def blocks(self) -> list[dict]:
         """Déroulé regroupé par bloc, tel que l'affiche l'écran de séance."""

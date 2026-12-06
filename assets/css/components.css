@@ -784,6 +784,107 @@
     height: 1rem;
 }
 
+/* Note d'une séance, de 0 à 5 étoiles (issue #191). Radios natifs masqués,
+   redessinés en étoiles : chacune garde une cible de 44 px. Une étoile se
+   remplit si son radio est coché ou si un radio coché la suit — le choix se
+   voit avant la réponse du serveur. Survoler une étoile éclaire celles qui la
+   précèdent, en contour seulement : un aperçu, pas un état. Le remplissage,
+   jamais la seule couleur, porte la note. */
+.ugg-rating fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.ugg-rating__legend {
+    padding: 0;
+    color: var(--ugg-text-muted);
+    font-size: 0.875rem;
+}
+
+.ugg-rating__options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.ugg-rating__star,
+.ugg-rating__clear {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--ugg-touch-target);
+    border-radius: var(--ugg-radius-md);
+    cursor: pointer;
+}
+
+.ugg-rating__star {
+    min-width: var(--ugg-touch-target);
+    color: var(--ugg-text-muted);
+}
+
+.ugg-rating__clear {
+    margin-left: var(--ugg-space-2);
+    padding: 0 var(--ugg-space-2);
+    border: 1px solid var(--ugg-border);
+    color: var(--ugg-text-muted);
+    font-size: 0.8125rem;
+}
+
+.ugg-rating input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.ugg-rating__icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    fill: none;
+}
+
+.ugg-rating__star:has(input:checked),
+.ugg-rating__star:has(~ .ugg-rating__star input:checked) {
+    color: var(--ugg-accent);
+}
+
+.ugg-rating__star:has(input:checked) .ugg-rating__icon,
+.ugg-rating__star:has(~ .ugg-rating__star input:checked) .ugg-rating__icon {
+    fill: currentColor;
+}
+
+.ugg-rating__star:hover,
+.ugg-rating__star:has(~ .ugg-rating__star:hover) {
+    color: var(--ugg-accent);
+}
+
+.ugg-rating__clear:hover,
+.ugg-rating__clear:has(input:checked) {
+    border-color: var(--ugg-accent);
+    color: var(--ugg-text);
+}
+
+.ugg-rating__star:has(input:focus-visible),
+.ugg-rating__clear:has(input:focus-visible) {
+    outline: 3px solid var(--ugg-focus);
+    outline-offset: 2px;
+}
+
+/* Note en lecture seule, sur la carte d'historique : même étoile, en petit. */
+.ugg-rating-stars {
+    display: inline-flex;
+    gap: 0.125rem;
+    color: var(--ugg-accent);
+}
+
+.ugg-rating-stars__icon {
+    width: 1rem;
+    height: 1rem;
+}
+
 /* Carte d'une entité Home Assistant (issue #133) : libellé discret, état en
    gros — il se lit à bout de bras, comme le temps d'effort d'une séance —, puis
    l'action utile dans cet état. `--compact` resserre la carte pour le bandeau
@@ -1124,6 +1225,19 @@
 .ugg-segmented label:has(input:focus-visible) {
     outline: 3px solid var(--ugg-focus);
     outline-offset: 2px;
+}
+
+/* Trois choix par ligne au pouce (tri de l'historique, cinq choix — issue
+   #191) : sans quoi le cinquième occupait seul toute une ligne. Au-delà de
+   `40rem`, tous tiennent sur une ligne. */
+.ugg-segmented--thirds label {
+    flex: 1 1 calc((100% - 2 * var(--ugg-space-2)) / 3);
+}
+
+@media (min-width: 40rem) {
+    .ugg-segmented--thirds label {
+        flex: 1;
+    }
 }
 
 /* Carte de format de travail : radio masqué, tête de carte cliquable. Le

@@ -25,5 +25,6 @@ urlpatterns = [
     ),
     path("<int:pk>/executee/", views.workout_performed, name="performed"),
     path("<int:pk>/favori/", views.workout_toggle_favorite, name="toggle_favorite"),
+    path("<int:pk>/note/", views.workout_rate, name="rate"),
     path("<int:pk>/supprimer/", views.workout_delete, name="delete"),
 ]

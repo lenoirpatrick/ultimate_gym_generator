@@ -1,0 +1,40 @@
+{% comment %}
+Note d'une séance, de 0 à 5 étoiles (issue #191) — écran de détail.
+
+Un groupe de boutons radio natif : flèches du clavier, lecteurs d'écran et
+`aria-checked` viennent de l'élément. Les étoiles se remplissent en CSS
+(`:has()`) dès le choix, avant même la réponse du serveur ; chaque choix part
+aussitôt (`hx-trigger="change"`) et le bloc se remplace lui-même. Les radios
+portent un `id` : htmx leur rend le focus après le remplacement, la navigation
+au clavier n'est pas interrompue. « Sans note » remet la note à zéro.
+
+Attend `workout`.
+{% endcomment %}
+<form id="note-seance"
+      class="ugg-rating mt-3"
+      method="post"
+      action="{% url 'workouts:rate' workout.pk %}"
+      hx-post="{% url 'workouts:rate' workout.pk %}"
+      hx-trigger="change"
+      hx-swap="outerHTML">
+    {% csrf_token %}
+    <fieldset>
+        <legend class="ugg-rating__legend">Note</legend>
+        <div class="ugg-rating__options">
+            {% for value, filled in workout.rating_stars %}
+                <label class="ugg-rating__star">
+                    <input type="radio" name="note" value="{{ value }}" id="note-seance-{{ value }}"{% if workout.rating == value %} checked{% endif %}>
+                    <svg class="ugg-rating__icon" viewBox="0 0 24 24" aria-hidden="true"
+                         stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                        <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" />
+                    </svg>
+                    <span class="sr-only">{{ value }} étoile{{ value|pluralize }}</span>
+                </label>
+            {% endfor %}
+            <label class="ugg-rating__clear">
+                <input type="radio" name="note" value="0" id="note-seance-0"{% if not workout.rating %} checked{% endif %}>
+                <span>Sans note</span>
+            </label>
+        </div>
+    </fieldset>
+</form>

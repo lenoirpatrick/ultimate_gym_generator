@@ -283,12 +283,30 @@ pas — et non par `tailwindcss` directement.
   (`planned_minutes`, arrondie), jamais la durée demandée ni une borne SQL sur les
   secondes : une séance affichée « 20 min » doit tomber dans « ≤ 20 min ».
 - L'historique se **trie** (issue #119) — Plus récentes (défaut) / Faites récemment /
-  Plus courtes / Plus longues — par un contrôle segmenté (`.ugg-segmented`, choix fermé) dans le même
+  Plus courtes / Plus longues / Mieux notées (issue #191) — par un contrôle segmenté (`.ugg-segmented`, choix fermé) dans le même
   formulaire, champ `tri` (`workouts.views.SORT_ORDERS`). La durée triée est celle
   **planifiée** (`planned_seconds`, celle qu'affiche la carte), jamais la durée
   demandée ; à durée égale, la plus récente reste en tête. Une valeur inconnue retombe
   sur le tri par date. « Faites récemment » suit `last_performed_at` (issue #120) ; une
   séance jamais menée au bout passe en fin de liste plutôt que d'être écartée.
+  Cinq choix ne tiennent pas sur une ligne au pouce : `.ugg-segmented--thirds` les
+  range trois par ligne sous `40rem` (le cinquième occupait sinon seul toute une
+  ligne), tous sur une ligne au-delà.
+- Une séance se **note de 0 à 5 étoiles** (`Workout.rating`, issue #191 — 0 vaut
+  « pas de note », inutile de distinguer `None` d'un zéro choisi). Sur l'écran de
+  détail, sous la date de dernière exécution (`workouts/partials/rating.html`) : un
+  groupe de **radios natifs** redessinés en étoiles (`.ugg-rating`, 44 px chacune),
+  légende « Note », plus une puce **« Sans note »** pour revenir à zéro — flèches du
+  clavier et lecteurs d'écran viennent de l'élément. Les étoiles se remplissent en
+  CSS (`:has()`, une étoile pleine si son radio ou un radio qui la suit est coché)
+  dès le choix ; chaque choix part aussitôt (`hx-trigger="change"`,
+  `workouts.views.workout_rate`) et le bloc se remplace lui-même, focus rendu par
+  htmx grâce à l'`id` de chaque radio. Le survol n'éclaire que le contour : un
+  aperçu, pas un état. Sur la carte d'historique, la note se lit en petites étoiles
+  (`rating_stars.html`, `role="img"` + « Note : 4 sur 5 ») à côté de la durée,
+  absente d'une séance non notée. Le favori garde son étoile dans un bouton
+  libellé « Favoris » ; la note, une rangée de cinq sans cadre — les deux ne se
+  confondent pas.
 - La **date de dernière exécution** (`Workout.last_performed_at`, issue #120) n'est
   posée que lorsque le minuteur arrive **au bout** de la séance (`finish()` dans
   `workout_timer.js`, POST vers `workouts:performed`) — une séance arrêtée en cours de
