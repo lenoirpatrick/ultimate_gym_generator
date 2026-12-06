@@ -5,7 +5,7 @@ import logging
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import F, OrderBy
-from django.http import HttpRequest, HttpResponse, QueryDict
+from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -17,7 +17,7 @@ from homeassistant import models as home_assistant
 
 from . import coaching, generator, timer
 from .forms import WorkoutForm
-from .models import Workout, WorkoutExercise
+from .models import MAX_RATING, Workout, WorkoutExercise
 
 logger = logging.getLogger(__name__)
 
@@ -69,12 +69,15 @@ def _matches_search(workout: Workout, query: str) -> bool:
 #: durée triée est celle réellement planifiée — celle qu'affiche la carte —,
 #: pas la durée demandée ; à durée égale, la plus récente reste en tête.
 #: « Faites récemment » suit la date de dernière exécution (issue #120) ; les
-#: séances jamais menées au bout passent en fin de liste.
+#: séances jamais menées au bout passent en fin de liste. « Mieux notées »
+#: (issue #191) laisse les séances sans note en fin de liste, comme une note
+#: de zéro.
 SORT_ORDERS: dict[str, tuple[str, tuple[str | OrderBy, ...]]] = {
     "recentes": ("Plus récentes", ("-created_at",)),
     "faites": ("Faites récemment", (F("last_performed_at").desc(nulls_last=True), "-created_at")),
     "courtes": ("Plus courtes", ("planned_seconds", "-created_at")),
     "longues": ("Plus longues", ("-planned_seconds", "-created_at")),
+    "notees": ("Mieux notées", ("-rating", "-created_at")),
 }
 DEFAULT_SORT = "recentes"
 
@@ -533,6 +536,25 @@ def workout_toggle_favorite(request: HttpRequest, pk: int) -> HttpResponse:
         "workouts/partials/favorite_button.html",
         {"workout": workout},
     )
+
+
+@login_required
+@require_POST
+def workout_rate(request: HttpRequest, pk: int) -> HttpResponse:
+    """Note une séance de 0 à 5 étoiles (issue #191) ; 0 retire la note."""
+    workout = get_object_or_404(Workout, pk=pk, user=request.user)
+    try:
+        rating = int(request.POST.get("note", ""))
+    except ValueError:
+        return HttpResponseBadRequest("Note invalide.")
+    if not 0 <= rating <= MAX_RATING:
+        return HttpResponseBadRequest("Note invalide.")
+    workout.rating = rating
+    workout.save(update_fields=["rating"])
+
+    if request.headers.get("HX-Request"):
+        return render(request, "workouts/partials/rating.html", {"workout": workout})
+    return redirect("workouts:detail", pk=workout.pk)
 
 
 @login_required

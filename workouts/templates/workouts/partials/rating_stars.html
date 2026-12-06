@@ -1,0 +1,20 @@
+{% comment %}
+Note d'une séance en lecture seule (issue #191) — carte d'historique. Rien
+n'est rendu pour une séance sans note : cinq étoiles vides répétées sur
+chaque carte ne diraient rien. Le texte du `role="img"` porte la note pour
+les lecteurs d'écran ; les étoiles, elles, se lisent au remplissage, jamais à
+la seule couleur.
+
+Attend `workout`.
+{% endcomment %}
+{% if workout.rating %}
+    <span class="ugg-rating-stars" role="img" aria-label="Note : {{ workout.rating }} sur 5">
+        {% for value, filled in workout.rating_stars %}
+            <svg class="ugg-rating-stars__icon" viewBox="0 0 24 24" aria-hidden="true"
+                 fill="{% if filled %}currentColor{% else %}none{% endif %}"
+                 stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" />
+            </svg>
+        {% endfor %}
+    </span>
+{% endif %}

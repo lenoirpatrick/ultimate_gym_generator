@@ -34,6 +34,7 @@
         </p>
 
         {% include "workouts/partials/last_performed.html" with workout=workout %}
+        {% include "workouts/partials/rating.html" with workout=workout %}
 
         {% if workout.planned_minutes < workout.duration_minutes %}
             <p class="mt-3 text-sm text-muted">
