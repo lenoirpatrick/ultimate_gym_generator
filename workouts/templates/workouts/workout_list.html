@@ -22,7 +22,7 @@
           id="filtre-seances"
           action="{% url 'workouts:list' %}"
           hx-get="{% url 'workouts:list' %}"
-          hx-trigger="change, keyup changed delay:400ms from:#recherche-seance"
+          hx-trigger="change[target.type!=='search'], input changed delay:400ms from:#recherche-seance"
           hx-target="#resultats"
           hx-push-url="true"
           class="mt-6">

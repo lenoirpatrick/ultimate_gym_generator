@@ -12,13 +12,16 @@ Cet id se construit sur `exercise.pk`.
 
 Attend `exercise`, `can_translate` (fournisseur IA actif ou non — calculé une
 fois par écran plutôt qu'une fois par fiche), `translation_failed`
-(facultatif, mis par exercises.views.translate_exercise) et `oob`
+(facultatif, mis par exercises.views.translate_exercise) et `description_oob`
 (facultatif, issue #155) : rendu hors cible par la
 traduction automatique d'une séance — htmx remplace alors **chaque** élément
 qui porte cet id, donc toutes les occurrences de l'exercice dans le déroulé.
+Nom propre à ce gabarit, jamais `oob` (issue #197) : le catalogue rend ses
+résultats avec `oob=True` pour ses compteurs de filtres, et l'inclusion en
+héritait — chaque bloc partait hors cible, et « Comment l'exécuter » restait vide.
 {% endcomment %}
 {% with dom_id=exercise.pk %}
-<div id="exercise-{{ dom_id }}-description"{% if oob %} hx-swap-oob="true"{% endif %}>
+<div id="exercise-{{ dom_id }}-description"{% if description_oob %} hx-swap-oob="true"{% endif %}>
     {% if exercise.image_urls %}
         <div class="ugg-exercise__gallery mt-3">
             {% for url in exercise.image_urls %}

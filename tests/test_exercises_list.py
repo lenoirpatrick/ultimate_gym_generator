@@ -293,7 +293,16 @@ def test_le_declencheur_htmx_debounce_la_saisie(logged_client):
     """Aucun script custom : HTMX débounce lui-même la frappe."""
     content = logged_client.get(reverse("exercises:list")).content.decode()
 
-    assert "keyup changed delay:400ms from:#recherche-input" in content
+    assert "input changed delay:400ms from:#recherche-input" in content
+
+
+def test_quitter_la_recherche_ne_relance_pas_le_filtrage(logged_client):
+    """Le `change` émis par le champ de recherche quand on le quitte relançait la
+    requête déjà partie à la frappe : les résultats se remplaçaient sous le clic
+    suivant, refermant « Comment l'exécuter » aussitôt ouvert (issue #197)."""
+    content = logged_client.get(reverse("exercises:list")).content.decode()
+
+    assert "hx-trigger=\"change[target.type!=='search'], input changed" in content
 
 
 def test_le_filtre_par_niveau_et_par_effort(logged_client):
@@ -342,6 +351,17 @@ def test_le_compteur_suit_un_filtrage_sans_rechargement(logged_client):
 
     assert 'id="badge-materiel" hx-swap-oob="true"' in content
     assert 'class="ugg-filter__badge">1<' in content
+
+
+def test_les_consignes_restent_dans_leur_carte_apres_un_filtrage(logged_client):
+    """Seuls les compteurs partent hors cible (issue #197) : les consignes héritaient
+    du même drapeau, htmx les retirait des cartes et « Comment l'exécuter » restait vide."""
+    content = logged_client.get(
+        URL, {"materiel": "barbell"}, headers={"HX-Request": "true"}
+    ).content.decode()
+
+    assert re.search(r'id="exercise-\d+-description"', content)
+    assert not re.search(r'id="exercise-\d+-description" hx-swap-oob', content)
 
 
 def test_les_compteurs_ne_sont_pas_dupliques_au_premier_rendu(logged_client):
