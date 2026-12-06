@@ -71,3 +71,5 @@ visuelle ou technique.
 Le catalogue d'exercices vendoré (`src/exercises.json` et ses illustrations)
 provient de [free-exercise-db](https://github.com/yuhonas/free-exercise-db)
 (licence Unlicense).
+Chaque fiche enregistre sa source et sa licence ; celles dont la licence
+exige une mention (Creative Commons BY ou BY-SA) l'affichent en pied de fiche.

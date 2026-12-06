@@ -770,6 +770,18 @@ pas — et non par `tailwindcss` directement.
   exécution de la commande, avant que ces fichiers n'existent. Le conteneur
   recopie aussi les fichiers absents à chaque démarrage (`sync_exercise_images`,
   issue #182) : une base reprise arrive avec ses exercices, jamais réimportés.
+- Chaque fiche porte sa **provenance** (`Exercise.source`, `license`, `license_url`,
+  `license_author`, `source_url`, issue #194) — préalable à l'import d'une source
+  sous Creative Commons (wger, #192). Une fiche dont la licence l'exige
+  (`Exercise.requires_attribution` : tout sauf Unlicense et CC0, une licence
+  inconnue comprise — mieux vaut une mention de trop) affiche en pied de
+  `exercises/partials/description.html` une ligne **« Source : wger.de — auteur —
+  CC-BY-SA 4 »** (`.ugg-exercise__credit`) : petite, ton discret, liens soulignés
+  qui s'ouvrent dans un nouvel onglet — on ne quitte pas une séance pour lire une
+  licence. Un crédit, pas une information d'entraînement : il reste dans le
+  panneau des consignes, jamais sur la carte elle-même. Une fiche du domaine
+  public n'affiche rien. Une entrée de catalogue sans provenance est réputée
+  venir de free-exercise-db (`catalog._provenance`).
 - Une fiche non traduite propose aussi un bouton **« Traduire cette fiche en français »**
   (issue #31), dans le partiel commun `exercises/partials/description.html` — visible
   depuis le catalogue comme depuis le rappel en séance. Contrairement au rechargement en

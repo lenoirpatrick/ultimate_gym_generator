@@ -19,6 +19,9 @@ qui porte cet id, donc toutes les occurrences de l'exercice dans le déroulé.
 Nom propre à ce gabarit, jamais `oob` (issue #197) : le catalogue rend ses
 résultats avec `oob=True` pour ses compteurs de filtres, et l'inclusion en
 héritait — chaque bloc partait hors cible, et « Comment l'exécuter » restait vide.
+
+En pied, la mention de source et de licence quand la licence l'exige
+(`Exercise.requires_attribution`, issue #194).
 {% endcomment %}
 {% with dom_id=exercise.pk %}
 <div id="exercise-{{ dom_id }}-description"{% if description_oob %} hx-swap-oob="true"{% endif %}>
@@ -106,6 +109,18 @@ héritait — chaque bloc partait hors cible, et « Comment l'exécuter » resta
     {% endif %}
     {% if translation_failed %}
         {% include "core/components/alert.html" with level="info" text="Traduction indisponible pour le moment. Réessaie plus tard." %}
+    {% endif %}
+    {% if exercise.requires_attribution %}
+        {% comment %}
+        Mention exigée par la licence de la fiche (issue #194) : source, auteur,
+        licence. Discrète, en pied de fiche — un crédit, pas une information
+        d'entraînement. Rien pour une fiche du domaine public.
+        {% endcomment %}
+        <p class="ugg-exercise__credit">
+            Source :
+            {% if exercise.source_url %}<a href="{{ exercise.source_url }}" rel="noopener" target="_blank">{{ exercise.get_source_display }}</a>{% else %}{{ exercise.get_source_display }}{% endif %}{% if exercise.license_author %} — {{ exercise.license_author }}{% endif %} —
+            {% if exercise.license_url %}<a href="{{ exercise.license_url }}" rel="noopener license" target="_blank">{{ exercise.license }}</a>{% else %}{{ exercise.license }}{% endif %}
+        </p>
     {% endif %}
 </div>
 {% endwith %}
