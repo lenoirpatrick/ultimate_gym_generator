@@ -20,8 +20,10 @@ WGER = {
 }
 
 
-def _source(settings, tmp_path, **provenance) -> None:
-    path = tmp_path / "source.json"
+def _source(settings, tmp_path, filename: str = "source.json", **provenance) -> None:
+    # Un fichier par version : le catalogue met sa lecture en cache par chemin et
+    # date de modification, qu'une réécriture dans la même milliseconde ne change pas.
+    path = tmp_path / filename
     entry = {
         "id": "Jumping_Jacks",
         "name": "Jumping Jacks",
@@ -105,7 +107,9 @@ def test_une_source_inconnue_retombe_sur_le_catalogue_d_origine(settings, tmp_pa
 def test_un_reimport_met_a_jour_la_licence(settings, tmp_path):
     _source(settings, tmp_path, **WGER)
     catalog.import_all()
-    _source(settings, tmp_path, **{**WGER, "license": "CC0", "license_author": "Autre"})
+    _source(
+        settings, tmp_path, "source-2.json", **{**WGER, "license": "CC0", "license_author": "Autre"}
+    )
 
     catalog.import_all()
 

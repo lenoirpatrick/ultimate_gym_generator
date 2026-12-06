@@ -86,6 +86,27 @@ QUICK_ZONES: dict[str, tuple[str, tuple[str, ...]]] = {
 #: livré qui l'emploie (`Fast_Skipping` est une course sur place, sans corde).
 EQUIPMENT_OVERRIDES: dict[str, str] = {"Rope_Jumping": "jump rope"}
 
+#: Pliométriques reclassées en cardio (issue #200) : celles qui s'enchaînent en
+#: rythme dans un circuit, sur place ou en aller-retour, au poids du corps — le
+#: jumping jack et ses cousins. La source les range en « plyometrics », si bien
+#: que le filtre Cardio du catalogue ne montrait presque que des machines.
+#: Relues fiche par fiche, comme `EQUIPMENT_OVERRIDES`. Restent en pliométrie
+#: les sauts de puissance à effort maximal isolé (sauts en longueur mesurés,
+#: bonds en distance, départ de sprint, saut vertical maximal) et ce qui demande
+#: un banc ou une box.
+CARDIO_OVERRIDES: frozenset[str] = frozenset(
+    {
+        "Carioca_Quick_Step",  # pas croisés latéraux, en continu
+        "Double_Leg_Butt_Kick",  # sauts talons-fesses enchaînés
+        "Fast_Skipping",  # pas chassés rapides
+        "Knee_Tuck_Jump",  # tuck jumps
+        "Lateral_Bound",  # bonds latéraux en aller-retour
+        "Mountain_Climbers",
+        "Scissors_Jump",  # fentes sautées alternées
+        "Star_Jump",  # le plus proche du jumping jack
+    }
+)
+
 #: Exercices écartés en mode plafond bas, sous 1,80 m (issue #131). Liste relue
 #: fiche par fiche plutôt que déduite des noms : un motif comme « hop » ou
 #: « overhead » attrape « Wood Chop » ou des extensions faites allongé, et en
@@ -436,7 +457,10 @@ def import_batch(offset: int, size: int | None = None, translate: bool = False) 
             slug=slug,
             defaults={
                 "name": entry.get("name") or slug,
-                "category": _valid(entry.get("category"), Exercise.Category),
+                "category": _valid(
+                    "cardio" if slug in CARDIO_OVERRIDES else entry.get("category"),
+                    Exercise.Category,
+                ),
                 "level": _valid(entry.get("level"), Exercise.Level),
                 "force": _valid(entry.get("force"), Exercise.Force),
                 "mechanic": _valid(entry.get("mechanic"), Exercise.Mechanic),
